@@ -1061,6 +1061,10 @@
                                     class="text-primary-600 text-sm font-bold hover:underline"><i
                                         class="fa-solid fa-plus"></i> Añadir</button>
                             </div>
+                            <p class="text-xs text-slate-500 mb-4">Quienes atienden: aparecen al agendar citas y al asignar turnos. Un médico no necesita usuario para estar aquí; si va a entrar al sistema, agrégalo en <strong>Usuarios y accesos</strong> (abajo) y se vincula solo.</p>
+                            <div class="flex gap-2 px-2 mb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                                <span class="flex-[3]">Nombre del médico</span><span class="flex-[2]">Especialidad</span><span class="w-10"></span>
+                            </div>
                             <div id="cfg-doctors-list" class="space-y-3">
                                 <!-- JS Render -->
                             </div>
@@ -4197,7 +4201,9 @@ Tratamiento: ${document.getElementById('chk-n-tratamiento').value}`;
         window.toggleNewUserDoctor = function () {
             const vet = document.getElementById('usr-new-rol').value === 'veterinario';
             document.getElementById('usr-new-doctor-wrap').classList.toggle('hidden-view', !vet);
-            document.getElementById('usr-new-doctor').innerHTML = '<option value="">— Elegir médico —</option>' + doctorOptions('');
+            const hayMedicos = (SYS_CONFIG.Doctores || []).length > 0;
+            document.getElementById('usr-new-doctor').innerHTML = (hayMedicos ? '<option value="">— Elegir médico —</option>' : '')
+                + '<option value="__nuevo__">➕ Nuevo médico (con este nombre)</option>' + doctorOptions('');
         };
 
         window.renderUsuarios = function () {
@@ -4223,7 +4229,7 @@ Tratamiento: ${document.getElementById('chk-n-tratamiento').value}`;
                     <td class="py-3 pr-3"><select class="soft-input bg-white text-xs py-1.5" ${yo ? 'disabled' : ''} onchange="updateUsuario('${e}', { Rol: this.value })">
                         ${Object.keys(ROL_NOMBRE).map(r => `<option value="${r}" ${r === rol ? 'selected' : ''}>${ROL_NOMBRE[r]}</option>`).join('')}</select></td>
                     <td class="py-3 pr-3">${rol === 'veterinario'
-                        ? `<select class="soft-input bg-white text-xs py-1.5 ${window.usrPendienteVet === email ? 'ring-2 ring-primary-400' : ''}" onchange="updateUsuario('${e}', { Doctor_ID: this.value })"><option value="">— Elegir —</option>${doctorOptions(u.Doctor_ID)}</select>`
+                        ? `<select class="soft-input bg-white text-xs py-1.5 ${window.usrPendienteVet === email ? 'ring-2 ring-primary-400' : ''}" onchange="updateUsuario('${e}', { Doctor_ID: this.value })"><option value="">— Elegir —</option>${u.Nombre ? '<option value="__nuevo__">➕ Nuevo médico: ' + usrEsc(u.Nombre) + '</option>' : ''}${doctorOptions(u.Doctor_ID)}</select>`
                         : '<span class="text-slate-300">—</span>'}</td>
                     <td class="py-3 pr-3"><span class="text-xs font-bold px-2 py-1 rounded-lg ${activo ? 'bg-emerald-50 text-emerald-600' : 'bg-slate-100 text-slate-500'}">${activo ? 'Activo' : 'Sin acceso'}</span></td>
                     <td class="py-3 text-right whitespace-nowrap">
@@ -4247,6 +4253,29 @@ Tratamiento: ${document.getElementById('chk-n-tratamiento').value}`;
             return ok;
         }
 
+        // Crea el médico en "Médicos Veterinarios" con el nombre del usuario y guarda la configuración.
+        async function crearMedicoDesdeUsuario(nombre) {
+            nombre = String(nombre || '').trim();
+            if (!nombre) { showToast('Ese usuario no tiene nombre; escríbelo para crear el médico.', 'error'); return null; }
+            const ya = (SYS_CONFIG.Doctores || []).find(d => String(d.Nombre).trim().toLowerCase() === nombre.toLowerCase());
+            if (ya) return ya.ID; // ya existía con ese nombre: se reutiliza
+            const nuevo = { ID: 'DOC-' + Date.now().toString(36).toUpperCase(), Nombre: nombre, Especialidad: '' };
+            const doctores = (SYS_CONFIG.Doctores || []).concat([nuevo]);
+            const cfg = Object.assign({}, SYS_CONFIG, { Doctores: doctores });
+            const payload = { Template_ID: 'SYS_CONFIG', Nombre: 'Configuracion Global', Asunto: 'Sistema', Cuerpo: JSON.stringify(cfg) };
+            const existe = DB.Marketing_Templates.find(x => x.Template_ID === 'SYS_CONFIG');
+            window.showLoader('Agregando médico...');
+            const ok = await syncBackend('Marketing_Templates', payload, existe ? 'update' : 'create', existe ? 'SYS_CONFIG' : null);
+            if (!ok) return null;
+            SYS_CONFIG.Doctores = doctores;
+            if (existe) existe.Cuerpo = payload.Cuerpo; else DB.Marketing_Templates.push(payload);
+            // Mostrarlo en la lista de Médicos sin borrar lo que el admin esté editando ahí
+            const lista = document.getElementById('cfg-doctors-list');
+            if (lista) lista.insertAdjacentHTML('beforeend', doctorRowHtml(nuevo));
+            showToast(`${nombre} agregado a Médicos Veterinarios`);
+            return nuevo.ID;
+        }
+
         window.addUsuario = async function () {
             const usuario = {
                 Email: document.getElementById('usr-new-email').value.trim(),
@@ -4255,7 +4284,13 @@ Tratamiento: ${document.getElementById('chk-n-tratamiento').value}`;
                 Doctor_ID: document.getElementById('usr-new-doctor').value
             };
             if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(usuario.Email)) return showToast('Escribe un correo válido.', 'error');
-            if (usuario.Rol === 'veterinario' && !usuario.Doctor_ID) return showToast('Elige qué médico de la lista es este veterinario.', 'error');
+            if (usuario.Rol !== 'veterinario') usuario.Doctor_ID = '';
+            if (usuario.Rol === 'veterinario' && !usuario.Doctor_ID) return showToast('Elige qué médico de la lista es este veterinario, o "Nuevo médico".', 'error');
+            if (usuario.Doctor_ID === '__nuevo__') {
+                if (!usuario.Nombre) return showToast('Escribe el nombre del veterinario: con ese nombre se agrega a Médicos Veterinarios.', 'error');
+                usuario.Doctor_ID = await crearMedicoDesdeUsuario(usuario.Nombre);
+                if (!usuario.Doctor_ID) return;
+            }
             if (await usuarioAccion('createUser', usuario, 'Creando usuario...')) {
                 document.getElementById('usr-new-email').value = '';
                 document.getElementById('usr-new-nombre').value = '';
@@ -4264,6 +4299,11 @@ Tratamiento: ${document.getElementById('chk-n-tratamiento').value}`;
 
         window.updateUsuario = async function (email, cambios) {
             const u = (DB.Usuarios || []).find(x => String(x.Email).toLowerCase() === email) || {};
+            if (cambios.Doctor_ID === '__nuevo__') {
+                const id = await crearMedicoDesdeUsuario(u.Nombre);
+                if (!id) { renderUsuarios(); return; }
+                cambios.Doctor_ID = id;
+            }
             const usuario = Object.assign({ Email: email }, cambios);
             // Para pasar a veterinario primero hay que elegir qué médico es (se elige en la fila)
             if (cambios.Rol === 'veterinario' && !cambios.Doctor_ID && !u.Doctor_ID) {
@@ -4308,18 +4348,25 @@ Ya no podrá entrar a esta clínica. Su historial se conserva y puedes reactivar
 
             const docList = document.getElementById('cfg-doctors-list');
             docList.innerHTML = '';
-            SYS_CONFIG.Doctores.forEach(d => {
-                docList.innerHTML += `
-                    <div class="flex gap-2 doc-row bg-primary-50 p-2 rounded-xl border border-primary-100" data-id="${d.ID}">
-                        <input type="text" class="soft-input py-1.5 text-sm doc-name" value="${d.Nombre}" placeholder="Nombre Dr." oninput="markUnsaved(this)">
-                        <input type="text" class="soft-input py-1.5 text-sm doc-esp" value="${d.Especialidad}" placeholder="Especialidad" oninput="markUnsaved(this)">
-                        <button onclick="this.closest('.doc-row').remove(); markUnsaved(document.getElementById('cfg-clinic-name'))" class="bg-red-50 text-red-500 w-10 rounded-lg hover:bg-red-100"><i class="fa-solid fa-trash-can"></i></button>
+            docList.innerHTML = SYS_CONFIG.Doctores.map(d => doctorRowHtml(d)).join('');
+        }
+
+        // Fila de un médico en Ajustes. "Especialidad" es su área (Cirugía, Dermatología…), no "Médico Veterinario".
+        function doctorRowHtml(d, nuevo = false) {
+            const esp = String(d.Especialidad || '').trim();
+            const espVal = /^m[eé]dic[oa] veterinari[oa]$/i.test(esp) ? '' : esp; // ese valor no aporta: se deja vacío para que se llene
+            return `<div class="flex gap-2 doc-row ${nuevo ? 'bg-amber-50 border-amber-200' : 'bg-primary-50 border-primary-100'} p-2 rounded-xl border" data-id="${usrEsc(d.ID)}">
+                        <input type="text" class="soft-input py-1.5 text-sm doc-name flex-[3] min-w-0" value="${usrEsc(d.Nombre)}" placeholder="Ej. Dra. Ana López" oninput="markUnsaved(this)">
+                        <input type="text" class="soft-input py-1.5 text-sm doc-esp flex-[2] min-w-0" value="${usrEsc(espVal)}" placeholder="Ej. Cirugía, Dermatología" oninput="markUnsaved(this)">
+                        <button title="Quitar de la lista" onclick="this.closest('.doc-row').remove(); markUnsaved(document.getElementById('cfg-clinic-name'))" class="bg-red-50 text-red-500 w-10 shrink-0 rounded-lg hover:bg-red-100"><i class="fa-solid fa-trash-can"></i></button>
                     </div>`;
-            });
         }
 
         window.addDoctorRow = () => {
-            document.getElementById('cfg-doctors-list').insertAdjacentHTML('beforeend', `<div class="flex gap-2 doc-row bg-amber-50 p-2 rounded-xl border border-amber-200" data-id="DOC-${Math.floor(Math.random() * 1000)}"><input type="text" class="soft-input py-1.5 text-sm doc-name" placeholder="Nombre Dr."><input type="text" class="soft-input py-1.5 text-sm doc-esp" placeholder="Especialidad"><button onclick="this.closest('.doc-row').remove()" class="bg-red-50 text-red-500 w-10 rounded-lg hover:bg-red-100"><i class="fa-solid fa-trash-can"></i></button></div>`);
+            document.getElementById('cfg-doctors-list').insertAdjacentHTML('beforeend',
+                doctorRowHtml({ ID: 'DOC-' + Date.now().toString(36).toUpperCase(), Nombre: '', Especialidad: '' }, true));
+            const filas = document.querySelectorAll('#cfg-doctors-list .doc-name');
+            filas[filas.length - 1].focus();
         };
 
         window.currentEditGastoId = null;
