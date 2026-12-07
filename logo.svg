@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Clini-k Vet">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2a2a2c"/>
+      <stop offset="1" stop-color="#121212"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#g)"/>
+  <!-- Huella -->
+  <ellipse cx="17" cy="27" rx="5" ry="6.5" transform="rotate(-25 17 27)" fill="#f3ecdd"/>
+  <ellipse cx="26" cy="17.5" rx="5" ry="6.8" transform="rotate(-8 26 17.5)" fill="#f3ecdd"/>
+  <ellipse cx="38" cy="17.5" rx="5" ry="6.8" transform="rotate(8 38 17.5)" fill="#f3ecdd"/>
+  <ellipse cx="47" cy="27" rx="5" ry="6.5" transform="rotate(25 47 27)" fill="#f3ecdd"/>
+  <path d="M32 29c-7.5 0-14 7-14 13.5 0 4.5 3.5 7 7.5 7 2.6 0 4.3-1.2 6.5-1.2s3.9 1.2 6.5 1.2c4 0 7.5-2.5 7.5-7C46 36 39.5 29 32 29z" fill="#f3ecdd"/>
+  <!-- Cruz médica -->
+  <path d="M30 34h4v4h4v4h-4v4h-4v-4h-4v-4h4z" fill="#12b5b0"/>
+</svg>
