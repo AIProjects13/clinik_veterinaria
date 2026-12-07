@@ -1,2 +1,2 @@
-# clinik
-CRM especializado para clinicas.
+# clinik Veterinaria
+CRM especializado para clinicas veterinarias.
