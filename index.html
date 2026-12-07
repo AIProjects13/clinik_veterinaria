@@ -1920,6 +1920,7 @@
             if (!token) console.warn("Advertencia: No se pudo generar el Token de seguridad.");
 
             window.ACCESS_DENIED = null;
+            window.LOAD_ERROR = null;
             let lecturaOk = false;
             try {
                 const res = await fetch(`${GOOGLE_SCRIPT_URL}?sheetName=ALL&_cb=${Date.now()}&token=${token}`);
@@ -1930,6 +1931,14 @@
                     if (err) { err.innerText = window.ACCESS_DENIED; err.classList.remove('hidden'); }
                     signOut(auth);
                     return;
+                }
+                if (json.status !== 'success') {
+                    window.LOAD_ERROR = json.message || 'Respuesta inesperada del servidor';
+                    console.error('Error del servidor al cargar datos:', json);
+                    showToast('Error del servidor: ' + window.LOAD_ERROR, 'error');
+                } else if (!json.me) {
+                    window.LOAD_ERROR = 'El servidor no envió tu rol. ¿Se publicó el Code.gs nuevo como "Nueva versión"?';
+                    showToast(window.LOAD_ERROR, 'error');
                 }
                 if (json.status === 'success' && json.data) {
                     lecturaOk = true;
@@ -1958,7 +1967,11 @@
                         }
                     }
                 }
-            } catch (err) { console.error(`Error GET ALL:`, err); }
+            } catch (err) {
+                console.error(`Error GET ALL:`, err);
+                window.LOAD_ERROR = 'No se pudo leer la respuesta del servidor (' + err.message + ')';
+                showToast(window.LOAD_ERROR, 'error');
+            }
 
             const cfgRow = DB.Marketing_Templates.find(x => x.Template_ID === 'SYS_CONFIG');
             if (cfgRow && cfgRow.Cuerpo) {
@@ -2115,7 +2128,7 @@
 
         window.switchTab = function (tabId) {
             if (!roleAllows(document.querySelector(`.nav-btn[data-target="${tabId}"]`))) {
-                showToast("Tu rol no tiene acceso a esta sección.", "error");
+                showToast(window.USER_ROLE ? "Tu rol no tiene acceso a esta sección." : ("No se pudo confirmar tu rol. " + (window.LOAD_ERROR || 'Presiona Actualizar e intenta de nuevo.')), "error");
                 tabId = 'tab-dashboard';
             }
             // En celular la agenda se abre en vista Día (ver renderCalendar)
