@@ -190,7 +190,8 @@
         }
     </style>
     <style>
-        body.role-restricted .admin-only {
+        body.role-restricted .admin-only,
+        .role-hidden {
             display: none !important;
         }
     </style>
@@ -273,19 +274,19 @@
                         class="nav-btn flex items-center gap-3 px-4 py-3 text-slate-500 hover:text-primary-700 hover:bg-primary-50 rounded-2xl transition-colors font-medium">
                         <i class="fa-regular fa-calendar-days w-5"></i> <span>Agenda Veterinaria</span>
                     </a>
-                    <a href="#" data-target="tab-finances"
+                    <a href="#" data-target="tab-finances" data-roles="admin,veterinario"
                         class="nav-btn flex items-center gap-3 px-4 py-3 text-slate-500 hover:text-primary-700 hover:bg-primary-50 rounded-2xl transition-colors font-medium">
                         <i class="fa-solid fa-file-invoice-dollar w-5"></i> <span>Finanzas</span>
                     </a>
-                    <a href="#" data-target="tab-caja"
+                    <a href="#" data-target="tab-caja" data-roles="admin"
                         class="nav-btn flex items-center gap-3 px-4 py-3 text-slate-500 hover:text-primary-700 hover:bg-primary-50 rounded-2xl transition-colors font-medium">
                         <i class="fa-solid fa-cash-register w-5"></i> <span>Cierre de Caja</span>
                     </a>
-                    <a href="#" data-target="tab-marketing"
+                    <a href="#" data-target="tab-marketing" data-roles="admin,recepcion"
                         class="nav-btn flex items-center gap-3 px-4 py-3 text-slate-500 hover:text-primary-700 hover:bg-primary-50 rounded-2xl transition-colors font-medium">
                         <i class="fa-solid fa-envelope-open-text w-5"></i> <span>Comunicación</span>
                     </a>
-                    <a href="#" data-target="tab-audit"
+                    <a href="#" data-target="tab-audit" data-roles="admin"
                         class="nav-btn flex items-center gap-3 px-4 py-3 text-slate-500 hover:text-primary-700 hover:bg-primary-50 rounded-2xl transition-colors font-medium admin-only">
                         <i class="fa-solid fa-shield-halved w-5"></i> <span>Auditoría</span>
                     </a>
@@ -293,18 +294,18 @@
             </div>
 
             <div class="px-4">
-                <a href="#" data-target="tab-settings"
+                <a href="#" data-target="tab-settings" data-roles="admin"
                     class="nav-btn flex items-center gap-3 px-4 py-3 text-slate-500 hover:text-primary-700 hover:bg-primary-50 rounded-2xl transition-colors font-medium mb-2 admin-only">
                     <i class="fa-solid fa-gear w-5"></i> <span>Ajustes</span>
                 </a>
                 <div class="sb-user p-4 bg-primary-50 rounded-2xl flex items-center justify-between border border-primary-100">
                     <div class="flex items-center gap-2">
                         <div
-                            class="w-8 h-8 rounded-full bg-primary-200 text-primary-800 flex items-center justify-center text-xs font-bold">
+                            id="user-initials" class="w-8 h-8 rounded-full bg-primary-200 text-primary-800 flex items-center justify-center text-xs font-bold">
                             DR</div>
                         <div class="sb-label text-xs min-w-0">
                             <p class="font-bold text-primary-900 truncate" id="user-email-display">Admin</p>
-                            <p class="text-primary-600">En línea</p>
+                            <p class="text-primary-600" id="user-role-display">En línea</p>
                         </div>
                     </div>
                     <button onclick="handleLogout()" class="text-primary-400 hover:text-red-500 transition-colors"><i
@@ -380,12 +381,12 @@
 
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
                         <div
-                            class="bg-panel p-6 rounded-3xl shadow-soft border border-primary-50 flex items-center gap-5 admin-only">
+                            data-roles="admin,veterinario" class="bg-panel p-6 rounded-3xl shadow-soft border border-primary-50 flex items-center gap-5 admin-only">
                             <div
                                 class="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-500 flex items-center justify-center text-xl">
                                 <i class="fa-solid fa-hand-holding-dollar"></i></div>
                             <div>
-                                <p class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Ganancia
+                                <p class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1"><span id="lbl-ganancia">Ganancia</span>
                                     (<span class="lbl-periodo">Hoy</span>)</p>
                                 <p class="text-3xl font-extrabold text-slate-800" id="dash-ingresos">0.00</p>
                             </div>
@@ -418,7 +419,7 @@
                     <h3 class="text-lg font-bold text-slate-800 mb-4 border-t border-primary-50 pt-6">Evolución y
                         Rendimiento</h3>
                     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-                        <div class="bg-panel p-6 rounded-3xl shadow-soft border border-primary-50 w-full admin-only">
+                        <div data-roles="admin,veterinario" class="bg-panel p-6 rounded-3xl shadow-soft border border-primary-50 w-full admin-only">
                             <h4 class="text-sm font-bold text-slate-600 mb-4 text-center">Resumen Financiero</h4>
                             <canvas id="performanceChart" style="max-height: 350px; width: 100%;"></canvas>
                         </div>
@@ -541,7 +542,7 @@
                                 </div>
                             </div>
                             <div class="flex items-center gap-3">
-                                <button onclick="deletePatient()"
+                                <button onclick="deletePatient()" data-roles="admin"
                                     class="bg-white border border-red-200 text-red-600 px-4 py-2 rounded-xl text-sm font-bold hover:bg-red-50 transition-all shadow-sm">
                                     <i class="fa-solid fa-trash-can mr-1"></i> Eliminar
                                 </button>
@@ -553,7 +554,7 @@
                         </div>
 
                         <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                            <div class="space-y-6">
+                            <div class="space-y-6" data-roles="admin,veterinario">
                                 <div class="bg-panel p-6 rounded-3xl shadow-soft border border-primary-50">
                                     <div class="flex justify-between items-center mb-4 border-b border-primary-50 pb-2">
                                         <h3 class="text-lg font-bold text-slate-800"><i
@@ -728,11 +729,11 @@
                                 class="bg-white border border-primary-200 text-primary-700 px-4 py-2.5 rounded-xl text-sm font-bold hover:bg-primary-50 transition-all shadow-sm flex items-center gap-2">
                                 <i class="fa-solid fa-file-csv"></i> Exportar
                             </button>
-                            <button onclick="openDirectSaleModal()"
+                            <button onclick="openDirectSaleModal()" data-roles="admin"
                                 class="bg-emerald-500 text-white px-4 py-2.5 rounded-xl text-sm font-bold hover:bg-emerald-600 transition-all shadow-sm flex items-center gap-2">
                                 <i class="fa-solid fa-cart-arrow-down"></i> Venta Directa
                             </button>
-                            <button onclick="openModal('modal-expense')"
+                            <button onclick="openModal('modal-expense')" data-roles="admin"
                                 class="bg-red-500 text-white px-4 py-2.5 rounded-xl text-sm font-bold hover:bg-red-600 transition-all shadow-sm flex items-center gap-2">
                                 <i class="fa-solid fa-minus-circle"></i> Registrar Gasto
                             </button>
@@ -1038,6 +1039,50 @@
                         <button onclick="saveSettings()"
                             class="bg-primary-600 text-white px-8 py-3.5 rounded-xl text-sm font-bold hover:bg-primary-700 transition-all shadow-soft">Guardar
                             Ajustes Globales</button>
+                    </div>
+
+                    <!-- Usuarios y accesos (solo administrador) -->
+                    <div class="mt-10 bg-panel rounded-3xl shadow-soft border border-primary-50 p-8">
+                        <div class="flex flex-wrap justify-between items-end gap-3 border-b border-primary-100 pb-3 mb-5">
+                            <div>
+                                <h3 class="text-lg font-bold text-slate-800"><i class="fa-solid fa-user-shield text-primary-500 mr-2"></i>Usuarios y accesos</h3>
+                                <p class="text-xs text-slate-500 mt-1">Solo las personas de esta lista pueden entrar a la clínica. <span id="usr-owner-note"></span></p>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end mb-6 bg-primary-50/50 p-4 rounded-2xl border border-primary-100">
+                            <div class="md:col-span-4">
+                                <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Correo</label>
+                                <input type="email" id="usr-new-email" class="soft-input bg-white" placeholder="persona@correo.com">
+                            </div>
+                            <div class="md:col-span-3">
+                                <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Nombre</label>
+                                <input type="text" id="usr-new-nombre" class="soft-input bg-white" placeholder="Nombre">
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Rol</label>
+                                <select id="usr-new-rol" class="soft-input bg-white" onchange="toggleNewUserDoctor()">
+                                    <option value="recepcion">Recepción</option>
+                                    <option value="veterinario">Veterinario</option>
+                                    <option value="admin">Administrador</option>
+                                </select>
+                            </div>
+                            <div class="md:col-span-3 hidden-view" id="usr-new-doctor-wrap">
+                                <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Es el médico</label>
+                                <select id="usr-new-doctor" class="soft-input bg-white"></select>
+                            </div>
+                            <div class="md:col-span-12 text-right">
+                                <button onclick="addUsuario()" class="bg-primary-600 text-white px-6 py-2.5 rounded-xl text-sm font-bold hover:bg-primary-700 transition-all shadow-soft"><i class="fa-solid fa-user-plus mr-1"></i> Agregar usuario</button>
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm">
+                                <thead class="text-xs uppercase tracking-wider text-slate-500 border-b border-primary-100">
+                                    <tr><th class="py-2 pr-3">Usuario</th><th class="py-2 pr-3">Rol</th><th class="py-2 pr-3">Médico</th><th class="py-2 pr-3">Estado</th><th class="py-2 text-right">Acciones</th></tr>
+                                </thead>
+                                <tbody id="usr-list"></tbody>
+                            </table>
+                        </div>
+                        <p class="text-[11px] text-slate-400 mt-4"><strong>Administrador:</strong> todo. <strong>Veterinario:</strong> agenda, mascotas, historias clínicas y solo sus propios ingresos. <strong>Recepción:</strong> agenda, mascotas, cobros y campañas, sin historias clínicas ni finanzas.</p>
                     </div>
                 </div>
 
@@ -1702,7 +1747,11 @@
         const db = getFirestore(app);
         const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwXL3RGoU1PCgB8cHRQOuMzKNlfdT4fLQbQOL9Bs6Dz_DG6VZW8FTfICUXR0wekZVvt-Q/exec";
 
-        let DB = { Pacientes: [], Historia_Clinica: [], Citas: [], Finanzas: [], Gastos: [], Caja_Mensual: [], Marketing_Templates: [], Auditoria_Logs: [] };
+        let DB = { Pacientes: [], Historia_Clinica: [], Citas: [], Finanzas: [], Gastos: [], Caja_Mensual: [], Marketing_Templates: [], Auditoria_Logs: [], Usuarios: [] };
+        // Rol que entrega el servidor (Code.gs). Ocultar en pantalla es solo comodidad: el servidor ya filtra y bloquea.
+        window.USER = null;
+        window.USER_ROLE = null;
+        window.ACCESS_DENIED = null;
         let SYS_CONFIG = { Nombre: 'Clini-k Vet', HoraApertura: '08:00', HoraCierre: '18:00', Dias: ['1', '2', '3', '4', '5'], Doctores: [], CalendarID: '' };
 
         let currentUser = 'Admin';
@@ -1870,10 +1919,21 @@
             const token = u ? await u.getIdToken() : "";
             if (!token) console.warn("Advertencia: No se pudo generar el Token de seguridad.");
 
+            window.ACCESS_DENIED = null;
+            let lecturaOk = false;
             try {
                 const res = await fetch(`${GOOGLE_SCRIPT_URL}?sheetName=ALL&_cb=${Date.now()}&token=${token}`);
                 const json = await res.json();
+                if (json.status === 'error' && json.code === 'NO_ACCESS') {
+                    window.ACCESS_DENIED = json.message || 'Tu usuario no tiene acceso a esta clínica.';
+                    const err = document.getElementById('login-error');
+                    if (err) { err.innerText = window.ACCESS_DENIED; err.classList.remove('hidden'); }
+                    signOut(auth);
+                    return;
+                }
                 if (json.status === 'success' && json.data) {
+                    lecturaOk = true;
+                    if (json.me) { window.USER = json.me; window.USER_ROLE = json.me.rol; applyRoleUI(); }
                     const allData = json.data;
                     for (const t of Object.keys(DB)) {
                         if (allData[t]) {
@@ -1911,7 +1971,7 @@
                         ];
                     }
                 } catch (e) { }
-            } else {
+            } else if (lecturaOk && window.USER_ROLE === 'admin') {
                 SYS_CONFIG.Doctores.push({ ID: 'DOC-1', Nombre: 'Dr. Principal', Especialidad: 'General' });
                 syncBackend('Marketing_Templates', { Template_ID: 'SYS_CONFIG', Nombre: 'Config Sys', Asunto: '-', Cuerpo: JSON.stringify(SYS_CONFIG) }, 'create');
             }
@@ -2013,26 +2073,57 @@
 
                 const result = await response.json();
                 console.log(`[${actionType}] Respuesta servidor:`, result);
+                window.lastSyncResult = result;
                 if (result.status === 'error') {
-                    showToast("Error servidor: " + result.message, "error");
+                    window.hideLoader();
+                    if (result.code === 'NO_ACCESS') { signOut(auth); }
+                    showToast(result.code === 'FORBIDDEN' ? "Tu rol no permite esta acción." : "Error servidor: " + result.message, "error");
                     return false;
                 }
                 window.hideLoader();
                 return true;
             } catch (error) {
                 console.error("Error POST Local:", error);
+                window.hideLoader();
                 showToast("Error de conexión al sincronizar", "error");
                 return false;
             }
         }
 
+        window.roleAllows = function (el) {
+            if (!el) return true;
+            const roles = el.getAttribute('data-roles');
+            if (!roles) return true;
+            return !!window.USER_ROLE && roles.split(',').includes(window.USER_ROLE);
+        };
+
+        window.applyRoleUI = function () {
+            const rol = window.USER_ROLE;
+            document.body.classList.toggle('role-restricted', rol !== 'admin');
+            document.querySelectorAll('[data-roles]').forEach(el => el.classList.toggle('role-hidden', !roleAllows(el)));
+            const me = window.USER || {};
+            const nombre = me.nombre || (me.email || '').split('@')[0] || 'Usuario';
+            const ud = document.getElementById('user-email-display'); if (ud) { ud.innerText = nombre; ud.title = me.email || ''; }
+            const ur = document.getElementById('user-role-display'); if (ur) ur.innerText = me.rolNombre || 'En línea';
+            const ui = document.getElementById('user-initials');
+            if (ui) ui.innerText = nombre.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || 'U';
+            const lg = document.getElementById('lbl-ganancia'); if (lg) lg.innerText = rol === 'veterinario' ? 'Mis ingresos' : 'Ganancia';
+            // Si la pestaña abierta ya no está permitida, volver al inicio
+            const abierta = document.querySelector('.tab-content:not(.hidden-view)');
+            if (abierta && !roleAllows(document.querySelector(`.nav-btn[data-target="${abierta.id}"]`))) switchTab('tab-dashboard');
+        };
+
         window.switchTab = function (tabId) {
+            if (!roleAllows(document.querySelector(`.nav-btn[data-target="${tabId}"]`))) {
+                showToast("Tu rol no tiene acceso a esta sección.", "error");
+                tabId = 'tab-dashboard';
+            }
             // En celular la agenda se abre en vista Día (ver renderCalendar)
             document.querySelectorAll('.tab-content').forEach(t => t.classList.add('hidden-view'));
             const loader = document.getElementById('tab-loader');
             loader.classList.remove('hidden-view');
 
-            document.querySelectorAll('.nav-btn').forEach(b => b.classList.replace('text-primary-700', 'text-slate-500') || b.classList.remove('bg-primary-50', 'active-nav'));
+            document.querySelectorAll('.nav-btn').forEach(b => { b.classList.replace('text-primary-700', 'text-slate-500'); b.classList.remove('bg-primary-50', 'active-nav'); });
             const activeBtn = document.querySelector(`[data-target="${tabId}"]`);
             if (activeBtn) activeBtn.classList.add('bg-primary-50', 'text-primary-700', 'active-nav');
 
@@ -2050,7 +2141,7 @@
                 if (tabId === 'tab-caja') renderCaja();
                 if (tabId === 'tab-marketing') renderMarketing();
                 if (tabId === 'tab-audit') renderAudit();
-                if (tabId === 'tab-settings') renderSettings();
+                if (tabId === 'tab-settings') { renderSettings(); renderUsuarios(); }
             }, 300);
         };
 
@@ -3612,7 +3703,7 @@ Tratamiento: ${document.getElementById('chk-n-tratamiento').value}`;
             let combined = [];
 
             // Añadir Ingresos (Omitir si es recepcionista/rol restringido)
-            if (!document.body.classList.contains('role-restricted')) {
+            if (window.USER_ROLE !== 'recepcion') {
                 (DB.Finanzas || []).forEach(f => {
                     try {
                         let desc = 'Desc.';
@@ -3839,6 +3930,108 @@ Tratamiento: ${document.getElementById('chk-n-tratamiento').value}`;
                 tbody.innerHTML += `<tr class="hover:bg-primary-50 border-b border-primary-50"><td class="py-3 px-6 text-xs text-slate-400">${a.Timestamp.split('T').join(' ').split('.')[0]}</td><td class="py-3 px-6 text-xs font-bold text-primary-600 uppercase">${a.Modulo}</td><td class="py-3 px-6 text-sm text-slate-700"><b>${a.Accion}</b> - ${a.Detalles}</td><td class="py-3 px-6 text-xs text-right text-slate-400">${a.Usuario}</td></tr>`;
             });
         }
+
+        // ================= USUARIOS Y ACCESOS (solo administrador)
+        const usrEsc = (t) => String(t ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+        const ROL_NOMBRE = { admin: 'Administrador', veterinario: 'Veterinario', recepcion: 'Recepción' };
+        const doctorOptions = (sel) => (SYS_CONFIG.Doctores || []).map(d =>
+            `<option value="${usrEsc(d.ID)}" ${String(d.ID) === String(sel) ? 'selected' : ''}>${usrEsc(d.Nombre)}</option>`).join('');
+
+        window.toggleNewUserDoctor = function () {
+            const vet = document.getElementById('usr-new-rol').value === 'veterinario';
+            document.getElementById('usr-new-doctor-wrap').classList.toggle('hidden-view', !vet);
+            document.getElementById('usr-new-doctor').innerHTML = '<option value="">— Elegir médico —</option>' + doctorOptions('');
+        };
+
+        window.renderUsuarios = function () {
+            const tbody = document.getElementById('usr-list');
+            if (!tbody) return;
+            toggleNewUserDoctor();
+            const me = window.USER || {};
+            document.getElementById('usr-owner-note').innerText = me.ownerEmail
+                ? `El dueño de la hoja (${me.ownerEmail}) siempre es administrador.` : '';
+            const lista = (DB.Usuarios || []).filter(u => u.Email);
+            if (!lista.length) {
+                tbody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-slate-400">Aún no hay usuarios. Agrega a tu equipo arriba.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = lista.map(u => {
+                const email = String(u.Email).toLowerCase();
+                const rol = window.usrPendienteVet === email ? 'veterinario' : String(u.Rol || '').toLowerCase();
+                const activo = ['SI', 'SÍ', 'TRUE', '1'].includes(String(u.Activo).trim().toUpperCase());
+                const yo = email === String(me.email || '').toLowerCase();
+                const e = usrEsc(email);
+                return `<tr class="border-b border-primary-50 ${activo ? '' : 'opacity-50'}">
+                    <td class="py-3 pr-3"><p class="font-bold text-slate-800">${usrEsc(u.Nombre || '—')}${yo ? ' <span class="text-[10px] text-primary-600">(tú)</span>' : ''}</p><p class="text-xs text-slate-500">${e}</p></td>
+                    <td class="py-3 pr-3"><select class="soft-input bg-white text-xs py-1.5" ${yo ? 'disabled' : ''} onchange="updateUsuario('${e}', { Rol: this.value })">
+                        ${Object.keys(ROL_NOMBRE).map(r => `<option value="${r}" ${r === rol ? 'selected' : ''}>${ROL_NOMBRE[r]}</option>`).join('')}</select></td>
+                    <td class="py-3 pr-3">${rol === 'veterinario'
+                        ? `<select class="soft-input bg-white text-xs py-1.5 ${window.usrPendienteVet === email ? 'ring-2 ring-primary-400' : ''}" onchange="updateUsuario('${e}', { Doctor_ID: this.value })"><option value="">— Elegir —</option>${doctorOptions(u.Doctor_ID)}</select>`
+                        : '<span class="text-slate-300">—</span>'}</td>
+                    <td class="py-3 pr-3"><span class="text-xs font-bold px-2 py-1 rounded-lg ${activo ? 'bg-emerald-50 text-emerald-600' : 'bg-slate-100 text-slate-500'}">${activo ? 'Activo' : 'Sin acceso'}</span></td>
+                    <td class="py-3 text-right whitespace-nowrap">
+                        <button title="Reenviar correo para crear/restablecer contraseña" onclick="resetUsuarioPassword('${e}')" class="text-xs bg-white border border-primary-200 text-primary-700 px-3 py-1.5 rounded-lg font-bold hover:bg-primary-50"><i class="fa-solid fa-key"></i></button>
+                        ${yo ? '' : (activo
+                            ? `<button onclick="toggleUsuario('${e}', false)" class="text-xs bg-white border border-red-200 text-red-600 px-3 py-1.5 rounded-lg font-bold hover:bg-red-50"><i class="fa-solid fa-user-slash mr-1"></i>Quitar acceso</button>`
+                            : `<button onclick="toggleUsuario('${e}', true)" class="text-xs bg-white border border-emerald-200 text-emerald-600 px-3 py-1.5 rounded-lg font-bold hover:bg-emerald-50"><i class="fa-solid fa-user-check mr-1"></i>Reactivar</button>`)}
+                    </td></tr>`;
+            }).join('');
+        };
+
+        async function usuarioAccion(accion, usuario, loaderTxt) {
+            window.showLoader(loaderTxt);
+            const ok = await syncBackend('', null, accion, null, { usuario });
+            if (ok) {
+                showToast((window.lastSyncResult && window.lastSyncResult.message) || 'Listo');
+                await fetchStudioData();
+                renderUsuarios();
+            }
+            window.hideLoader();
+            return ok;
+        }
+
+        window.addUsuario = async function () {
+            const usuario = {
+                Email: document.getElementById('usr-new-email').value.trim(),
+                Nombre: document.getElementById('usr-new-nombre').value.trim(),
+                Rol: document.getElementById('usr-new-rol').value,
+                Doctor_ID: document.getElementById('usr-new-doctor').value
+            };
+            if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(usuario.Email)) return showToast('Escribe un correo válido.', 'error');
+            if (usuario.Rol === 'veterinario' && !usuario.Doctor_ID) return showToast('Elige qué médico de la lista es este veterinario.', 'error');
+            if (await usuarioAccion('createUser', usuario, 'Creando usuario...')) {
+                document.getElementById('usr-new-email').value = '';
+                document.getElementById('usr-new-nombre').value = '';
+            }
+        };
+
+        window.updateUsuario = async function (email, cambios) {
+            const u = (DB.Usuarios || []).find(x => String(x.Email).toLowerCase() === email) || {};
+            const usuario = Object.assign({ Email: email }, cambios);
+            // Para pasar a veterinario primero hay que elegir qué médico es (se elige en la fila)
+            if (cambios.Rol === 'veterinario' && !cambios.Doctor_ID && !u.Doctor_ID) {
+                window.usrPendienteVet = email;
+                renderUsuarios();
+                return showToast('Ahora elige en la columna Médico qué médico es.');
+            }
+            if (window.usrPendienteVet === email && cambios.Doctor_ID) usuario.Rol = 'veterinario';
+            window.usrPendienteVet = null;
+            await usuarioAccion('updateUser', usuario, 'Guardando...');
+            renderUsuarios();
+        };
+
+        window.toggleUsuario = async function (email, activar) {
+            if (!activar) {
+                if (!confirm(`¿Quitar acceso a ${email}?
+
+Ya no podrá entrar a esta clínica. Su historial se conserva y puedes reactivarlo después.`)) return;
+            }
+            await usuarioAccion('updateUser', { Email: email, Activo: activar ? 'SI' : 'NO' }, activar ? 'Reactivando...' : 'Quitando acceso...');
+        };
+
+        window.resetUsuarioPassword = async function (email) {
+            if (confirm(`¿Enviar a ${email} un enlace para crear o cambiar su contraseña?`)) await usuarioAccion('resetUserPassword', { Email: email }, 'Enviando correo...');
+        };
 
         function renderSettings() {
             document.getElementById('cfg-clinic-name').value = SYS_CONFIG.Nombre;
@@ -4436,27 +4629,8 @@ Tratamiento: ${document.getElementById('chk-n-tratamiento').value}`;
         };
 
         onAuthStateChanged(auth, async (user) => {
-            if (user) {
-                let role = 'user';
-                if (user.email === 'fernan151085@gmail.com') { // Correo principal de administrador hardcodeado
-                    role = 'admin';
-                } else {
-                    try {
-                        const userDoc = await getDoc(doc(db, 'CMC', user.email));
-                        if (userDoc.exists()) {
-                            role = userDoc.data().role || userDoc.data().rol || 'user';
-                        }
-                    } catch (error) {
-                        console.error("Error fetching role:", error);
-                    }
-                }
-
-                if (role === 'admin') {
-                    document.body.classList.remove('role-restricted');
-                } else {
-                    document.body.classList.add('role-restricted');
-                }
-            }
+            // El rol ahora lo decide el Apps Script de la clínica (pestaña Usuarios), no Firebase.
+            if (!user) { window.USER = null; window.USER_ROLE = null; }
 
             const hash = window.location.hash;
             let previewMode = null;
@@ -4534,6 +4708,11 @@ Tratamiento: ${document.getElementById('chk-n-tratamiento').value}`;
                 }
 
                 clearInterval(uxInterval);
+                if (window.ACCESS_DENIED) {
+                    // Sin acceso a esta clínica: se cerró la sesión y el error quedó en el login
+                    loader.classList.add('hidden');
+                    return;
+                }
                 if (loaderSub) loaderSub.innerText = "¡Sincronización completa!";
 
                 document.getElementById('auth-view').classList.add('hidden-view');
@@ -4601,7 +4780,7 @@ Tratamiento: ${document.getElementById('chk-n-tratamiento').value}`;
                 .catch((error) => {
                     btn.innerHTML = '<span>Ingresar</span> <i class="fa-solid fa-arrow-right text-sm"></i>';
                     btn.disabled = false;
-                    err.innerText = "Credenciales inválidas";
+                    err.innerText = (error && error.code === 'auth/too-many-requests') ? "Demasiados intentos. Espera unos minutos." : "Credenciales inválidas";
                     err.classList.remove('hidden');
                 });
         });
