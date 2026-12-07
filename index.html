@@ -682,28 +682,37 @@
 
                 <!-- TAB: CALENDARIO -->
                 <div id="tab-calendar" class="tab-content hidden-view animate-fade-in max-w-7xl mx-auto">
-                    <div class="flex justify-between items-center mb-6">
-                        <h2 class="text-2xl font-bold text-slate-800">Agenda Veterinaria</h2>
-                        <div class="flex items-center gap-3">
+                    <div class="flex flex-wrap justify-between items-center gap-3 mb-6">
+                        <div>
+                            <h2 class="text-2xl font-bold text-slate-800">Agenda Veterinaria</h2>
+                            <p id="cal-title" class="text-primary-700 text-sm font-bold mt-1 capitalize"></p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 md:gap-3">
+                            <div class="flex bg-white rounded-xl shadow-sm border border-primary-100 p-1" role="group" aria-label="Vista de agenda">
+                                <button type="button" data-cal-view="mes" onclick="setCalendarView('mes')"
+                                    class="cal-view-btn px-3 py-1.5 rounded-lg text-sm font-bold transition-colors">Mes</button>
+                                <button type="button" data-cal-view="semana" onclick="setCalendarView('semana')"
+                                    class="cal-view-btn px-3 py-1.5 rounded-lg text-sm font-bold transition-colors">Semana</button>
+                                <button type="button" data-cal-view="dia" onclick="setCalendarView('dia')"
+                                    class="cal-view-btn px-3 py-1.5 rounded-lg text-sm font-bold transition-colors">Día</button>
+                            </div>
                             <input type="date" id="cal-date-picker"
                                 class="soft-input py-1.5 px-3 text-sm w-auto bg-white shadow-sm font-bold cursor-pointer"
                                 onchange="jumpToDate(this.value)">
                             <div class="flex bg-white rounded-xl shadow-sm border border-primary-100 p-1">
-                                <button onclick="prevWeek()"
+                                <button onclick="calPrev()" aria-label="Anterior"
                                     class="px-3 py-1.5 rounded-lg text-primary-600 hover:bg-primary-50 transition-colors"><i
                                         class="fa-solid fa-chevron-left"></i></button>
                                 <button onclick="jumpToToday()"
                                     class="px-4 py-1.5 rounded-lg bg-primary-100 text-primary-800 text-sm font-bold transition-colors hover:bg-primary-200">Hoy</button>
-                                <button onclick="nextWeek()"
+                                <button onclick="calNext()" aria-label="Siguiente"
                                     class="px-3 py-1.5 rounded-lg text-primary-600 hover:bg-primary-50 transition-colors"><i
                                         class="fa-solid fa-chevron-right"></i></button>
                             </div>
                         </div>
                     </div>
-                    <div class="bg-panel rounded-3xl shadow-soft border border-primary-50 p-6">
-                        <div class="grid grid-cols-7 gap-4 mb-4 border-b border-primary-100 pb-4 text-center"
-                            id="calendar-header"></div>
-                        <div class="grid grid-cols-7 gap-4 min-h-[500px]" id="calendar-grid"></div>
+                    <div class="bg-panel rounded-3xl shadow-soft border border-primary-50 p-3 md:p-6">
+                        <div id="calendar-body"></div>
                     </div>
                 </div>
 
@@ -1690,7 +1699,7 @@
         const auth = getAuth(app);
         setPersistence(auth, browserSessionPersistence).catch(console.error);
         const db = getFirestore(app);
-        const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwy98Bl2rA964k3Br0fpBCa-SKiz1lIUiJJHFpm2z7H-s2jlVl0lZsfSdgHrT5F8kA9_A/exec";
+        const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwXL3RGoU1PCgB8cHRQOuMzKNlfdT4fLQbQOL9Bs6Dz_DG6VZW8FTfICUXR0wekZVvt-Q/exec";
 
         let DB = { Pacientes: [], Historia_Clinica: [], Citas: [], Finanzas: [], Gastos: [], Caja_Mensual: [], Marketing_Templates: [], Auditoria_Logs: [] };
         let SYS_CONFIG = { Nombre: 'Clini-k Vet', HoraApertura: '08:00', HoraCierre: '18:00', Dias: ['1', '2', '3', '4', '5'], Doctores: [], CalendarID: '' };
@@ -2017,15 +2026,7 @@
         }
 
         window.switchTab = function (tabId) {
-            if (tabId === 'tab-calendar' && window.innerWidth < 768) {
-                Swal.fire({
-                    icon: 'warning',
-                    title: 'Vista no Soportada',
-                    text: 'La Agenda Veterinaria completa requiere una pantalla ancha. Por favor, accede desde una Tablet o Computadora.',
-                    confirmButtonColor: '#12b5b0'
-                });
-                return;
-            }
+            // En celular la agenda se abre en vista Día (ver renderCalendar)
             document.querySelectorAll('.tab-content').forEach(t => t.classList.add('hidden-view'));
             const loader = document.getElementById('tab-loader');
             loader.classList.remove('hidden-view');
@@ -3122,56 +3123,208 @@
             if (activePatientId === patId) buildTimeline(patId);
         };
 
-        window.jumpToDate = (d) => { if (d) { currentCalendarDate = new Date(d.split('-')[0], d.split('-')[1] - 1, d.split('-')[2]); renderCalendar(); } };
+        // ================= AGENDA: vistas Mes / Semana / Día =================
+        const CAL_MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+        const CAL_DIAS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+        const CAL_DIAS_LARGO = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+        let calendarView = (() => { try { return localStorage.getItem('calendarView') || 'semana'; } catch (e) { return 'semana'; } })();
+
+        const calISO = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const calHora = (h) => {
+            let v = String(h || '');
+            if (v.startsWith("'")) v = v.substring(1);
+            if (v.includes('T')) v = v.split('T')[1].substring(0, 5);
+            return v.substring(0, 5);
+        };
+        const calEsc = (t) => String(t ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+        function calCitasDelDia(iso) {
+            return DB.Citas
+                .filter(c => String(c.Fecha).split('T')[0] === iso && c.Estado !== 'Cancelada')
+                .sort((a, b) => calHora(a.Hora_Inicio).localeCompare(calHora(b.Hora_Inicio)));
+        }
+        function calInfoCita(c) {
+            const pat = DB.Pacientes.find(p => p.ID_Paciente === c.ID_Paciente);
+            const extDoc = c.Event_ID && String(c.Event_ID).includes('||') ? String(c.Event_ID).split('||')[1] : '';
+            const doc = !extDoc || extDoc === 'Por Asignar' ? 'Sin asignar' : extDoc;
+            const ev = String(c.Event_ID || '');
+            let cls = c.Estado === 'Completada' ? 'border-primary-500 bg-primary-50' : 'border-primary-300 bg-surface';
+            if (c.Estado === 'En Consulta') cls = 'border-amber-400 bg-amber-50';
+            if (ev.includes('||ultrasound')) cls = 'border-purple-500 bg-purple-50';
+            return {
+                pat, doc, cls,
+                nombre: pat ? `${pat.Nombres} ${pat.Apellidos || ''}`.trim() : 'Mascota',
+                icon: typeof petIcon === 'function' ? petIcon(pat?.Especie) : 'fa-paw',
+                hora: calHora(c.Hora_Inicio),
+                horaFin: calHora(c.Hora_Fin),
+                walkin: ev.startsWith('walkin||'),
+                ultra: ev.includes('||ultrasound')
+            };
+        }
+        const calEsDiaHabil = (d) => SYS_CONFIG.Dias.includes(d.getDay().toString());
+
+        // Abrir "Programar Cita" con fecha (y hora) ya puestas
+        window.newAppointmentAt = function (iso, hora) {
+            if (typeof checkUserActive === 'function' && !checkUserActive()) return;
+            const d = new Date(iso + 'T12:00:00');
+            if (!calEsDiaHabil(d)) return showToast("La clínica no opera este día.", "error");
+            openModal('modal-appointment');
+            document.getElementById('apt-date').value = iso;
+            document.getElementById('apt-start').value = hora || '';
+        };
+
+        window.setCalendarView = function (v) {
+            calendarView = v;
+            try { localStorage.setItem('calendarView', v); } catch (e) { }
+            renderCalendar();
+        };
+        window.calGoToDay = function (iso) {
+            currentCalendarDate = new Date(iso + 'T12:00:00');
+            setCalendarView('dia');
+        };
+        window.calShift = function (dir) {
+            const d = new Date(currentCalendarDate);
+            if (calendarView === 'mes') { d.setDate(1); d.setMonth(d.getMonth() + dir); }
+            else if (calendarView === 'dia') d.setDate(d.getDate() + dir);
+            else d.setDate(d.getDate() + 7 * dir);
+            currentCalendarDate = d;
+            renderCalendar();
+        };
+        window.calPrev = () => calShift(-1);
+        window.calNext = () => calShift(1);
+        window.prevWeek = window.calPrev; // compatibilidad
+        window.nextWeek = window.calNext;
+        window.jumpToDate = (d) => { if (d) { currentCalendarDate = new Date(d + 'T12:00:00'); renderCalendar(); } };
         window.jumpToToday = () => { currentCalendarDate = new Date(); renderCalendar(); };
-        window.prevWeek = () => { currentCalendarDate.setDate(currentCalendarDate.getDate() - 7); renderCalendar(); };
-        window.nextWeek = () => { currentCalendarDate.setDate(currentCalendarDate.getDate() + 7); renderCalendar(); };
 
         function renderCalendar() {
-            const days = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
-            const header = document.getElementById('calendar-header');
-            const grid = document.getElementById('calendar-grid');
-            header.innerHTML = ''; grid.innerHTML = '';
+            if (window.innerWidth < 768 && calendarView !== 'dia') calendarView = 'dia'; // en celular solo vista Día
+            const body = document.getElementById('calendar-body');
+            if (!body) return;
+            const todayISO = calISO(new Date());
+            const cur = new Date(currentCalendarDate);
 
-            const startOfWeek = new Date(currentCalendarDate);
+            document.querySelectorAll('.cal-view-btn').forEach(b => {
+                const on = b.dataset.calView === calendarView;
+                b.classList.toggle('bg-primary-600', on);
+                b.classList.toggle('text-white', on);
+                b.classList.toggle('text-primary-700', !on);
+                b.classList.toggle('hover:bg-primary-50', !on);
+                b.setAttribute('aria-pressed', on ? 'true' : 'false');
+                if (window.innerWidth < 768 && b.dataset.calView !== 'dia') b.classList.add('hidden'); else b.classList.remove('hidden');
+            });
+            const picker = document.getElementById('cal-date-picker');
+            if (picker) picker.value = calISO(cur);
+            const title = document.getElementById('cal-title');
+
+            if (calendarView === 'mes') {
+                title.textContent = `${CAL_MESES[cur.getMonth()]} ${cur.getFullYear()}`;
+                const first = new Date(cur.getFullYear(), cur.getMonth(), 1);
+                const start = new Date(first); start.setDate(1 - first.getDay());
+                const last = new Date(cur.getFullYear(), cur.getMonth() + 1, 0);
+                const weeks = Math.ceil((first.getDay() + last.getDate()) / 7);
+                let html = `<div class="grid grid-cols-7 gap-1 md:gap-2 mb-2 text-center">${CAL_DIAS.map(d => `<div class="text-xs font-bold text-slate-500 uppercase tracking-wider">${d}</div>`).join('')}</div>`;
+                html += `<div class="grid grid-cols-7 gap-1 md:gap-2">`;
+                for (let i = 0; i < weeks * 7; i++) {
+                    const d = new Date(start); d.setDate(start.getDate() + i);
+                    const iso = calISO(d);
+                    const inMonth = d.getMonth() === cur.getMonth();
+                    const habil = calEsDiaHabil(d);
+                    const citas = habil ? calCitasDelDia(iso) : [];
+                    const isToday = iso === todayISO;
+                    const chips = citas.slice(0, 3).map(c => {
+                        const k = calInfoCita(c);
+                        return `<div class="text-[10px] leading-tight px-1.5 py-1 rounded-md border-l-2 ${k.cls} truncate cursor-pointer hover:ring-1 hover:ring-primary-300" title="${calEsc(k.hora + ' · ' + k.nombre + ' · ' + k.doc)}" onclick="event.stopPropagation(); editAppointment('${c.ID_Cita}')"><span class="font-bold text-primary-700">${calEsc(k.hora)}</span> ${calEsc(k.nombre)}</div>`;
+                    }).join('');
+                    const more = citas.length > 3 ? `<button class="text-[10px] font-bold text-primary-700 hover:underline text-left" onclick="event.stopPropagation(); calGoToDay('${iso}')">+${citas.length - 3} más</button>` : '';
+                    html += `<div class="min-h-[96px] md:min-h-[112px] p-1.5 rounded-xl border flex flex-col gap-1 transition-colors ${habil ? 'bg-white border-primary-50 hover:border-primary-300 cursor-pointer' : 'bg-slate-50/60 border-transparent cursor-not-allowed'} ${inMonth ? '' : 'opacity-40'}" ${habil ? `onclick="newAppointmentAt('${iso}')" title="Programar cita el ${iso}"` : ''}>
+                        <div class="flex items-center justify-between">
+                            <button class="text-xs font-bold w-6 h-6 rounded-full flex items-center justify-center ${isToday ? 'bg-primary-600 text-white' : 'text-slate-600 hover:bg-primary-100'}" onclick="event.stopPropagation(); calGoToDay('${iso}')" title="Ver día">${d.getDate()}</button>
+                            ${citas.length ? `<span class="text-[10px] font-bold text-primary-700 bg-primary-50 rounded-full px-1.5">${citas.length}</span>` : ''}
+                        </div>
+                        ${chips}${more}
+                    </div>`;
+                }
+                body.innerHTML = html + `</div>`;
+                return;
+            }
+
+            if (calendarView === 'dia') {
+                const iso = calISO(cur);
+                title.textContent = `${CAL_DIAS_LARGO[cur.getDay()]} ${cur.getDate()} de ${CAL_MESES[cur.getMonth()]} de ${cur.getFullYear()}`;
+                if (!calEsDiaHabil(cur)) {
+                    body.innerHTML = `<div class="py-16 text-center text-slate-400"><i class="fa-solid fa-store-slash text-3xl mb-3"></i><p class="font-bold">La clínica no opera este día.</p></div>`;
+                    return;
+                }
+                const citas = calCitasDelDia(iso);
+                let hIni = parseInt(String(SYS_CONFIG.HoraApertura || '08:00').split(':')[0], 10);
+                let hFin = parseInt(String(SYS_CONFIG.HoraCierre || '18:00').split(':')[0], 10);
+                if (String(SYS_CONFIG.HoraCierre || '').split(':')[1] > '00') hFin += 1;
+                if (isNaN(hIni)) hIni = 8;
+                if (isNaN(hFin) || hFin <= hIni) hFin = 18;
+                // Incluir horas de citas fuera del horario configurado
+                citas.forEach(c => { const h = parseInt(calHora(c.Hora_Inicio).split(':')[0], 10); if (!isNaN(h)) { hIni = Math.min(hIni, h); hFin = Math.max(hFin, h + 1); } });
+                const nowH = new Date().getHours();
+                let html = `<div class="text-xs text-slate-500 mb-3"><b class="text-slate-700">${citas.length}</b> cita(s) · haz clic en una hora libre para programar</div><div class="divide-y divide-primary-50 border border-primary-50 rounded-2xl overflow-hidden">`;
+                for (let h = hIni; h < hFin; h++) {
+                    const hh = String(h).padStart(2, '0');
+                    const enHora = citas.filter(c => calHora(c.Hora_Inicio).startsWith(hh + ':'));
+                    const esAhora = iso === todayISO && h === nowH;
+                    const cards = enHora.map(c => {
+                        const k = calInfoCita(c);
+                        const especie = [k.pat?.Especie, k.pat?.Raza].filter(Boolean).join(' · ');
+                        return `<div class="flex-1 min-w-[220px] p-3 rounded-xl border-l-4 ${k.cls} shadow-sm cursor-pointer hover:ring-2 hover:ring-primary-300 transition-all" onclick="event.stopPropagation(); editAppointment('${c.ID_Cita}')">
+                            <div class="flex items-center gap-2">
+                                <span class="w-8 h-8 rounded-lg bg-white text-primary-600 flex items-center justify-center flex-shrink-0"><i class="fa-solid ${k.icon}"></i></span>
+                                <div class="min-w-0">
+                                    <p class="text-sm font-bold text-slate-800 truncate">${calEsc(k.nombre)}</p>
+                                    <p class="text-[11px] text-slate-500 truncate">${calEsc(k.hora)}${k.horaFin ? ' – ' + calEsc(k.horaFin) : ''} · ${calEsc(k.doc)}${especie ? ' · ' + calEsc(especie) : ''}</p>
+                                </div>
+                                <span class="ml-auto text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-slate-600 border border-slate-100 whitespace-nowrap">${calEsc(c.Estado || '')}</span>
+                            </div>
+                            ${k.pat?.Encargado ? `<p class="text-[11px] text-slate-500 mt-1"><i class="fa-solid fa-user mr-1"></i>${calEsc(k.pat.Encargado)}${k.pat.Telefono ? ' · ' + calEsc(k.pat.Telefono) : ''}</p>` : ''}
+                            ${c.Motivo ? `<p class="text-[11px] text-slate-600 mt-1"><i class="fa-solid fa-stethoscope mr-1"></i>${calEsc(c.Motivo)}</p>` : ''}
+                            ${k.walkin ? `<p class="text-[10px] text-slate-500 font-semibold mt-1"><i class="fa-solid fa-person-walking"></i> De Sala de Espera</p>` : ''}
+                            ${k.ultra ? `<p class="text-[10px] text-purple-600 font-bold mt-1"><i class="fa-solid fa-wave-square"></i> Ultrasonido</p>` : ''}
+                        </div>`;
+                    }).join('');
+                    html += `<div class="flex gap-3 p-2 md:p-3 min-h-[64px] cursor-pointer hover:bg-primary-50/50 transition-colors ${esAhora ? 'bg-primary-50/70' : 'bg-white'}" onclick="newAppointmentAt('${iso}', '${hh}:00')" title="Programar cita a las ${hh}:00">
+                        <div class="w-14 flex-shrink-0 text-right pt-1"><span class="text-xs font-bold ${esAhora ? 'text-primary-700' : 'text-slate-400'}">${hh}:00</span></div>
+                        <div class="flex-1 flex flex-wrap gap-2">${cards || '<span class="text-[11px] text-slate-300 pt-1.5">Libre</span>'}</div>
+                    </div>`;
+                }
+                body.innerHTML = html + `</div>`;
+                return;
+            }
+
+            // ---- Semana ----
+            const startOfWeek = new Date(cur);
             startOfWeek.setDate(startOfWeek.getDate() - startOfWeek.getDay());
-            const now = new Date();
-            const todayISO = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-
+            const endOfWeek = new Date(startOfWeek); endOfWeek.setDate(startOfWeek.getDate() + 6);
+            title.textContent = startOfWeek.getMonth() === endOfWeek.getMonth()
+                ? `${startOfWeek.getDate()} – ${endOfWeek.getDate()} de ${CAL_MESES[endOfWeek.getMonth()]} ${endOfWeek.getFullYear()}`
+                : `${startOfWeek.getDate()} ${CAL_MESES[startOfWeek.getMonth()].slice(0, 3)}${startOfWeek.getFullYear() !== endOfWeek.getFullYear() ? ' ' + startOfWeek.getFullYear() : ''} – ${endOfWeek.getDate()} ${CAL_MESES[endOfWeek.getMonth()].slice(0, 3)} ${endOfWeek.getFullYear()}`;
+            let head = `<div class="grid grid-cols-7 gap-2 md:gap-4 mb-4 border-b border-primary-100 pb-4 text-center">`;
+            let grid = `<div class="grid grid-cols-7 gap-2 md:gap-4 min-h-[500px]">`;
             for (let i = 0; i < 7; i++) {
                 const cDay = new Date(startOfWeek); cDay.setDate(startOfWeek.getDate() + i);
-                const iso = `${cDay.getFullYear()}-${String(cDay.getMonth() + 1).padStart(2, '0')}-${String(cDay.getDate()).padStart(2, '0')}`;
-                const isOp = SYS_CONFIG.Dias.includes(i.toString());
-
-                header.innerHTML += `<div class="text-sm font-bold ${iso === todayISO ? 'text-primary-600 bg-primary-100 rounded shadow-sm py-1' : 'text-slate-500'}">${days[i]} <span class="block text-xs font-normal opacity-70">${iso.slice(-5)}</span></div>`;
-                let col = `<div class="p-2 min-h-[400px] border border-primary-50 rounded-2xl flex flex-col gap-2 ${isOp ? 'bg-white' : 'bg-slate-50/50 cursor-not-allowed opacity-60'}">`;
-
+                const iso = calISO(cDay);
+                const isOp = calEsDiaHabil(cDay);
+                head += `<button class="text-sm font-bold rounded py-1 ${iso === todayISO ? 'text-primary-700 bg-primary-100 shadow-sm' : 'text-slate-500 hover:bg-primary-50'}" onclick="calGoToDay('${iso}')" title="Ver día">${CAL_DIAS[i]} <span class="block text-xs font-normal opacity-70">${cDay.getDate()}/${cDay.getMonth() + 1}</span></button>`;
+                let col = `<div class="p-2 min-h-[400px] border border-primary-50 rounded-2xl flex flex-col gap-2 ${isOp ? 'bg-white hover:border-primary-300 cursor-pointer' : 'bg-slate-50/50 cursor-not-allowed opacity-60'}" ${isOp ? `onclick="newAppointmentAt('${iso}')" title="Programar cita el ${iso}"` : ''}>`;
                 if (isOp) {
-                    DB.Citas.filter(c => c.Fecha === iso && c.Estado !== 'Cancelada').sort((a, b) => a.Hora_Inicio.localeCompare(b.Hora_Inicio)).forEach(c => {
-                        const pat = DB.Pacientes.find(p => p.ID_Paciente === c.ID_Paciente);
-                        const extDoc = c.Event_ID && c.Event_ID.includes('||') ? c.Event_ID.split('||')[1] : 'Doc';
-                        const doc = extDoc === 'Por Asignar' ? 'Sin Dr.' : extDoc;
-                        let walkinBadge = '';
-                        let uClass = c.Estado === 'Completada' ? 'border-primary-500 bg-primary-50' : 'border-primary-300 bg-surface shadow-sm';
-                        if (c.Event_ID) {
-                            if (c.Event_ID.startsWith('walkin||')) {
-                                walkinBadge = `<p class="text-[9px] text-slate-500 font-semibold mt-0.5"><i class="fa-solid fa-person-walking"></i> De Sala de Espera</p>`;
-                            }
-                            if (c.Event_ID.includes('||ultrasound')) {
-                                uClass = 'border-purple-500 bg-purple-50 shadow-sm';
-                                walkinBadge += `<p class="text-[9px] text-purple-600 font-bold mt-0.5"><i class="fa-solid fa-wave-square"></i> Ultrasonido</p>`;
-                            }
-                        }
-
-                        col += `<div class="p-2 rounded-xl border-l-4 cursor-pointer hover:ring-2 hover:ring-primary-300 transition-all ${uClass}" onclick="editAppointment('${c.ID_Cita}')">
-                                    <p class="text-[10px] font-bold text-primary-600">${c.Hora_Inicio} - ${doc}</p>
-                                    <p class="text-xs font-bold text-slate-800 truncate">${pat?.Nombres || ''} ${pat?.Apellidos || ''}</p>
-                                    ${walkinBadge}
+                    calCitasDelDia(iso).forEach(c => {
+                        const k = calInfoCita(c);
+                        col += `<div class="p-2 rounded-xl border-l-4 cursor-pointer hover:ring-2 hover:ring-primary-300 transition-all shadow-sm ${k.cls}" onclick="event.stopPropagation(); editAppointment('${c.ID_Cita}')">
+                                    <p class="text-[10px] font-bold text-primary-700">${calEsc(k.hora)} - ${calEsc(k.doc)}</p>
+                                    <p class="text-xs font-bold text-slate-800 truncate"><i class="fa-solid ${k.icon} text-primary-500 mr-1"></i>${calEsc(k.nombre)}</p>
+                                    ${k.walkin ? `<p class="text-[9px] text-slate-500 font-semibold mt-0.5"><i class="fa-solid fa-person-walking"></i> De Sala de Espera</p>` : ''}
+                                    ${k.ultra ? `<p class="text-[9px] text-purple-600 font-bold mt-0.5"><i class="fa-solid fa-wave-square"></i> Ultrasonido</p>` : ''}
                                 </div>`;
                     });
                 }
-                grid.innerHTML += col + `</div>`;
+                grid += col + `</div>`;
             }
+            body.innerHTML = head + `</div>` + grid + `</div>`;
         }
 
         window.openCheckout = function (aptId, isEdit = false) {
