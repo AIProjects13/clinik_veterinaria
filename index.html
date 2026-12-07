@@ -190,6 +190,18 @@
         }
     </style>
     <style>
+        #manual-body details > summary { list-style: none; cursor: pointer; }
+        #manual-body details > summary::-webkit-details-marker { display: none; }
+        #manual-body details[open] .manual-chev { transform: rotate(90deg); }
+        #manual-body ol { counter-reset: paso; }
+        #manual-body ol > li { counter-increment: paso; position: relative; padding-left: 2.1rem; margin-bottom: .55rem; }
+        #manual-body ol > li::before { content: counter(paso); position: absolute; left: 0; top: .05rem; width: 1.45rem; height: 1.45rem; border-radius: 9999px; background: #cff5f3; color: #0f7472; font-weight: 800; font-size: .72rem; display: flex; align-items: center; justify-content: center; }
+        @media print {
+            #sidebar, header, .manual-noprint, #toast-container, #global-loader { display: none !important; }
+            #manual-body details { break-inside: avoid; }
+            #manual-body details:not([open]) > *:not(summary) { display: block !important; }
+            body, main { overflow: visible !important; height: auto !important; }
+        }
         body.role-restricted .admin-only,
         .role-hidden {
             display: none !important;
@@ -294,6 +306,10 @@
             </div>
 
             <div class="px-4">
+                <a href="#" data-target="tab-manual"
+                    class="nav-btn flex items-center gap-3 px-4 py-3 text-slate-500 hover:text-primary-700 hover:bg-primary-50 rounded-2xl transition-colors font-medium">
+                    <i class="fa-solid fa-book-open w-5"></i> <span>Manual de uso</span>
+                </a>
                 <a href="#" data-target="tab-settings" data-roles="admin"
                     class="nav-btn flex items-center gap-3 px-4 py-3 text-slate-500 hover:text-primary-700 hover:bg-primary-50 rounded-2xl transition-colors font-medium mb-2 admin-only">
                     <i class="fa-solid fa-gear w-5"></i> <span>Ajustes</span>
@@ -940,6 +956,20 @@
                             </div>
                         </div>
                     </div>
+                </div>
+
+                <!-- Manual de uso según el rol -->
+                <div id="tab-manual" class="tab-content hidden-view animate-fade-in max-w-5xl">
+                    <div class="flex flex-wrap justify-between items-end gap-4 mb-6">
+                        <div>
+                            <h2 class="text-2xl font-bold text-slate-800">Manual de uso</h2>
+                            <p class="text-slate-500 text-sm mt-1" id="manual-sub">Todo lo que puedes hacer en el sistema con tu nivel de acceso.</p>
+                        </div>
+                        <button onclick="window.print()" class="manual-noprint bg-white border border-primary-200 text-primary-700 px-4 py-2.5 rounded-xl text-sm font-bold hover:bg-primary-50 transition-all shadow-sm flex items-center gap-2">
+                            <i class="fa-solid fa-print"></i> Imprimir / PDF
+                        </button>
+                    </div>
+                    <div id="manual-body"></div>
                 </div>
 
                 <div id="tab-settings" class="tab-content hidden-view animate-fade-in max-w-5xl">
@@ -2155,6 +2185,7 @@
                 if (tabId === 'tab-marketing') renderMarketing();
                 if (tabId === 'tab-audit') renderAudit();
                 if (tabId === 'tab-settings') { renderSettings(); renderUsuarios(); }
+                if (tabId === 'tab-manual') renderManual();
             }, 300);
         };
 
@@ -3943,6 +3974,218 @@ Tratamiento: ${document.getElementById('chk-n-tratamiento').value}`;
                 tbody.innerHTML += `<tr class="hover:bg-primary-50 border-b border-primary-50"><td class="py-3 px-6 text-xs text-slate-400">${a.Timestamp.split('T').join(' ').split('.')[0]}</td><td class="py-3 px-6 text-xs font-bold text-primary-600 uppercase">${a.Modulo}</td><td class="py-3 px-6 text-sm text-slate-700"><b>${a.Accion}</b> - ${a.Detalles}</td><td class="py-3 px-6 text-xs text-right text-slate-400">${a.Usuario}</td></tr>`;
             });
         }
+
+        // ================= MANUAL DE USO (el contenido cambia según el rol)
+        // Cada sección indica para qué roles aplica. Los textos {si:{rol:'...'}} cambian según quién lea.
+        const MANUAL = [
+            {
+                icon: 'fa-door-open', titulo: 'Primeros pasos', roles: ['admin', 'veterinario', 'recepcion'],
+                intro: 'Cómo entrar, moverte por el sistema y mantener tu información al día.',
+                pasos: [
+                    'Entra con tu correo y tu contraseña. La primera vez te llega un correo para <strong>crear tu contraseña</strong> (revisa también spam).',
+                    'El menú negro de la izquierda tiene las secciones a las que tienes acceso. Con el botón <i class="fa-solid fa-bars"></i> de arriba lo puedes contraer para ver solo los íconos.',
+                    'El sistema se actualiza solo cada 30 segundos. Si quieres ver un cambio al instante, presiona <strong>Actualizar</strong> (arriba a la derecha).',
+                    'Abajo a la izquierda ves tu nombre y tu nivel de acceso. Para salir, toca el botón <i class="fa-solid fa-power-off"></i>.'
+                ],
+                tips: {
+                    admin: '¿Alguien olvidó su contraseña? En Ajustes → Usuarios y accesos toca la llave <i class="fa-solid fa-key"></i> de esa persona y le llega un enlace para crear una nueva.',
+                    otros: '¿Olvidaste tu contraseña? Pídele al administrador de la clínica que te reenvíe el correo para crear una nueva.'
+                }
+            },
+            {
+                icon: 'fa-chart-pie', titulo: 'Dashboard (pantalla de inicio)', roles: ['admin', 'veterinario', 'recepcion'],
+                intro: 'Resumen rápido del día, la semana o el mes.',
+                pasos: [
+                    'Elige el periodo arriba: <strong>Hoy</strong>, <strong>Semana</strong> o <strong>Mes</strong>.',
+                    { admin: 'La tarjeta <strong>Ganancia</strong> muestra lo cobrado menos los gastos del periodo, y el <strong>Resumen Financiero</strong> lo grafica.',
+                      veterinario: 'La tarjeta <strong>Mis ingresos</strong> muestra solo lo cobrado en <strong>tus</strong> consultas del periodo. No ves los ingresos de otros médicos ni los gastos de la clínica.',
+                      recepcion: 'Ves las citas y el movimiento de pacientes. Los montos de dinero no se muestran en tu nivel.' },
+                    'Desde aquí también puedes ver la sala de espera y el rendimiento de atención.'
+                ]
+            },
+            {
+                icon: 'fa-users-viewfinder', titulo: 'Sala de Espera (turnos)', roles: ['admin', 'veterinario', 'recepcion'],
+                intro: 'Controla en tiempo real qué mascotas esperan y cuáles están en consulta.',
+                pasos: [
+                    'Cuando llega una mascota sin cita, toca <strong>Registrar Llegada</strong>. Elige <strong>Existente</strong> para buscarla, o <strong>Nueva</strong> para registrarla ahí mismo (especie y dueño son obligatorios).',
+                    'La mascota aparece en la columna <strong>En Espera</strong>. Tócala, elige el <strong>Veterinario Disponible</strong> y presiona <strong>Llamar</strong>: pasa a <strong>En Consulta</strong>.',
+                    'Al terminar la atención, toca la mascota en <strong>En Consulta</strong> y confirma que la consulta finalizó. Se abre el cobro (ver “Cobrar una consulta”).',
+                    'Las citas agendadas del día también aparecen aquí cuando llegan.'
+                ]
+            },
+            {
+                icon: 'fa-paw', titulo: 'Mascotas y Dueños', roles: ['admin', 'veterinario', 'recepcion'],
+                intro: 'El expediente de cada mascota con los datos de su dueño.',
+                pasos: [
+                    'Para registrar una mascota toca <strong>Nueva Mascota</strong>. Llena el nombre de la mascota, <strong>especie</strong> (obligatoria), raza, sexo, peso y fecha de nacimiento o edad.',
+                    'En la parte del dueño llena <strong>Dueño / Responsable</strong> (obligatorio), apellido de la familia, teléfono, correo y dirección. El correo es a donde llegan las confirmaciones de citas.',
+                    'Usa el buscador de arriba (nombre, teléfono o dueño) y el filtro de <strong>especie</strong> para encontrar rápido a cualquier mascota.',
+                    'Toca una mascota para ver su perfil y su línea de tiempo de <strong>Evolución / Citas</strong>. Con <strong>Ver Perfil</strong> editas sus datos.',
+                    { admin: 'En el perfil llenas la <strong>Historia Clínica Base</strong> (enfermedades, cirugías, alergias, vacunas y desparasitación, medicamentos) y puedes adjuntar fotos o PDF. Presiona <strong>Guardar Cambios</strong>.',
+                      veterinario: 'En el perfil llenas la <strong>Historia Clínica Base</strong> (enfermedades, cirugías, alergias, vacunas y desparasitación, medicamentos) y puedes adjuntar fotos o PDF. Presiona <strong>Guardar Cambios</strong>.',
+                      recepcion: 'La historia clínica la llenan los veterinarios; en tu nivel no aparece.' },
+                    { admin: 'Puedes <strong>Exportar</strong> el listado a Excel (CSV) y <strong>Eliminar</strong> una mascota. Eliminar borra también su historial y no se puede deshacer.',
+                      veterinario: 'Puedes exportar el listado a Excel (CSV). Eliminar mascotas solo lo hace el administrador.',
+                      recepcion: 'Puedes exportar el listado a Excel (CSV). Eliminar mascotas solo lo hace el administrador.' }
+                ]
+            },
+            {
+                icon: 'fa-calendar-days', titulo: 'Agenda Veterinaria', roles: ['admin', 'veterinario', 'recepcion'],
+                intro: 'Programa, mueve y cancela citas. El dueño recibe un correo en cada caso.',
+                pasos: [
+                    'Cambia la vista con <strong>Mes</strong>, <strong>Semana</strong> o <strong>Día</strong>. Usa las flechas para avanzar o retroceder y <strong>Hoy</strong> para volver al día actual. En el celular se muestra la vista Día.',
+                    'Para crear una cita toca <strong>Agendar Cita</strong> (arriba) o directamente un espacio libre en la agenda: la fecha y la hora se llenan solas.',
+                    'Elige la mascota, el veterinario, la fecha, la hora, el motivo y el costo estimado, y guarda.',
+                    'Al guardar, el dueño recibe un correo de <strong>“Cita confirmada”</strong> con un botón para agregarla a su Google Calendar.',
+                    'Para mover una cita, ábrela y cambia fecha u hora: el dueño recibe un correo de <strong>“Cita reprogramada”</strong>. Si la cancelas, recibe el aviso de cancelación.',
+                    { admin: 'El horario de atención, los días y la lista de médicos se configuran en <strong>Ajustes</strong>.',
+                      veterinario: 'Ves la agenda completa de la clínica; los costos solo aparecen en tus propias citas.',
+                      recepcion: 'Si un horario o médico no aparece, pídele al administrador que lo configure en Ajustes.' }
+                ]
+            },
+            {
+                icon: 'fa-cash-register', titulo: 'Cobrar una consulta', roles: ['admin', 'veterinario', 'recepcion'],
+                intro: 'Cierre clínico y cobro al terminar la atención.',
+                pasos: [
+                    'Al finalizar una consulta (desde la Sala de Espera o abriendo la cita) se abre <strong>Cierre Clínico & Cobro</strong>.',
+                    'Escribe el monto, elige el <strong>método</strong> (Efectivo, Tarjeta o Transferencia) y los datos de factura (NIT o C/F).',
+                    'En <strong>Notas Evolutivas</strong> se registra el motivo, la historia, el examen físico, la impresión clínica, el plan y el tratamiento. Puedes adjuntar hasta 3 fotos (se guardan en el Drive de la clínica).',
+                    'Al confirmar, la cita queda <strong>Completada</strong>, el cobro queda registrado con tu usuario y se abre el recibo.'
+                ],
+                tips: {
+                    veterinario: 'Solo puedes cobrar las consultas que tienes asignadas. Si te sale “Tu rol no permite esta acción”, revisa que la cita esté a tu nombre.',
+                    recepcion: 'Las notas clínicas normalmente las escribe el veterinario; tú puedes completar el monto, el método y los datos de factura.'
+                }
+            },
+            {
+                icon: 'fa-file-invoice-dollar', titulo: 'Finanzas', roles: ['admin', 'veterinario'],
+                intro: { admin: 'Todos los ingresos y gastos de la clínica en un solo lugar.', veterinario: 'Los ingresos de tus propias consultas.' },
+                pasos: [
+                    { admin: 'La tabla muestra todos los cobros (ingresos) y gastos, del más reciente al más antiguo. Usa el buscador para filtrar.',
+                      veterinario: 'La tabla muestra solo los cobros de las consultas que tú atendiste. No ves los de otros médicos ni los gastos de la clínica.' },
+                    'En cada cobro, el ícono <i class="fa-solid fa-receipt"></i> abre el recibo (<strong>Ver Recibo</strong>) para imprimirlo o enviarlo.',
+                    { admin: '<strong>Venta Directa</strong>: registra una venta sin consulta (por ejemplo alimento, medicamento o accesorios) con cliente, concepto y datos de factura.',
+                      veterinario: 'Si un cobro tuyo tiene un error, puedes corregirlo. Las ventas directas y los gastos los registra el administrador.' },
+                    { admin: '<strong>Registrar Gasto</strong>: anota cada salida de dinero con fecha, concepto, monto y método. Puedes editarlos o eliminarlos.' },
+                    'Con <strong>Exportar</strong> descargas la tabla a Excel (CSV).'
+                ]
+            },
+            {
+                icon: 'fa-sack-dollar', titulo: 'Cierre de Caja', roles: ['admin'],
+                intro: 'Cuadre del efectivo recaudado.',
+                pasos: [
+                    'Abre <strong>Cierre de Caja</strong> y toca <strong>Realizar Cierre de Caja</strong>.',
+                    'El sistema calcula el total recaudado. Escribe la <strong>base de caja</strong> (sencillo) y el <strong>efectivo entregado</strong>: la <strong>diferencia</strong> se calcula sola.',
+                    'Agrega observaciones si algo no cuadra y guarda. Todos los cierres quedan en el historial.'
+                ]
+            },
+            {
+                icon: 'fa-envelope-open-text', titulo: 'Comunicación y campañas', roles: ['admin', 'recepcion'],
+                intro: 'Envía correos con formato a los dueños: promociones, recordatorios de vacunas o cobros pendientes.',
+                pasos: [
+                    'En el <strong>Editor de Plantilla</strong> toca <strong>Nueva</strong>, ponle nombre, asunto y escribe el mensaje.',
+                    'Usa variables para personalizar: <strong>{Nombre}</strong> (dueño), <strong>{Mascota}</strong> y <strong>{Deuda}</strong> (saldo pendiente). Se reemplazan solas en cada correo.',
+                    'Elige a quién enviar: <strong>Todos (suscritos)</strong>, <strong>Dueños con Saldo Pendiente</strong> o una <strong>Selección Manual</strong>.',
+                    'Presiona enviar. Los correos salen del Gmail de la clínica con el diseño de la veterinaria.'
+                ],
+                tips: { todos: 'Gmail permite unos 100 destinatarios por día en cuentas normales. Si tienes muchos clientes, divide la campaña en varios días.' }
+            },
+            {
+                icon: 'fa-shield-halved', titulo: 'Auditoría', roles: ['admin'],
+                intro: 'El registro de todo lo que pasa en el sistema.',
+                pasos: [
+                    'Cada creación, cambio, eliminación, cobro y envío de correos queda anotado con la fecha y el usuario que lo hizo.',
+                    'En los cambios se ve el valor anterior y el nuevo (por ejemplo: Monto 300 → 250).',
+                    'También quedan los intentos bloqueados (módulo <strong>Seguridad</strong>), por ejemplo alguien sin permiso intentando entrar o hacer algo fuera de su rol.',
+                    'Usa el buscador para encontrar un registro o un usuario.'
+                ]
+            },
+            {
+                icon: 'fa-gear', titulo: 'Ajustes de la clínica', roles: ['admin'],
+                intro: 'Datos generales que usa todo el sistema.',
+                pasos: [
+                    'Cambia el <strong>nombre de la clínica</strong>: aparece en el menú, en el inicio de sesión y en todos los correos.',
+                    'Define la hora de <strong>apertura</strong> y <strong>cierre</strong> y los <strong>días operativos</strong>. La agenda se arma con esos horarios.',
+                    'En <strong>Médicos Veterinarios</strong> agrega a cada médico con su especialidad. Es la lista que aparece al agendar citas y al asignar turnos.',
+                    'Presiona <strong>Guardar Ajustes Globales</strong> para aplicar los cambios.'
+                ]
+            },
+            {
+                icon: 'fa-user-shield', titulo: 'Usuarios y accesos', roles: ['admin'],
+                intro: 'Decide quién entra a la clínica y qué puede ver cada persona.',
+                pasos: [
+                    'Ve a <strong>Ajustes</strong> y baja hasta <strong>Usuarios y accesos</strong>.',
+                    'Escribe el correo y el nombre, y elige el rol: <strong>Administrador</strong>, <strong>Veterinario</strong> o <strong>Recepción</strong>.',
+                    'Si es veterinario, elige <strong>qué médico de la lista es</strong>. Así solo ve los ingresos de sus propias consultas. (Primero agrégalo en Médicos Veterinarios.)',
+                    'Toca <strong>Agregar usuario</strong>. A la persona le llega un correo para crear su contraseña y otro de bienvenida.',
+                    'Para cambiar el rol o el médico, hazlo directamente en la lista. Con <strong>Quitar acceso</strong> la persona ya no puede entrar (su historial se conserva) y con <strong>Reactivar</strong> vuelve a entrar.',
+                    'La llave <i class="fa-solid fa-key"></i> reenvía el correo para crear o cambiar la contraseña.'
+                ],
+                tips: { admin: 'El dueño de la hoja de la clínica siempre es administrador y no se le puede quitar el acceso. Un administrador tampoco puede quitarse el acceso a sí mismo.' }
+            },
+            {
+                icon: 'fa-circle-info', titulo: 'Qué no incluye tu nivel de acceso', roles: ['veterinario', 'recepcion'],
+                intro: 'Estas funciones son del administrador. Si necesitas alguna, pídesela.',
+                pasos: [
+                    { veterinario: 'Ver los ingresos de otros médicos, los gastos o el cierre de caja.', recepcion: 'Ver ingresos, gastos, finanzas o el cierre de caja.' },
+                    { veterinario: 'Enviar campañas masivas de correo.', recepcion: 'Ver o editar las historias clínicas.' },
+                    'Eliminar mascotas o registros, ver la auditoría o cambiar los ajustes de la clínica.',
+                    'Crear usuarios o cambiar niveles de acceso.'
+                ]
+            }
+        ];
+
+        const NIVEL_DESC = {
+            admin: 'Tienes acceso completo: atención, agenda, cobros, finanzas, caja, campañas, auditoría, ajustes y usuarios.',
+            veterinario: 'Atiendes mascotas: agenda, sala de espera, historias clínicas, cobro de tus consultas y tus propios ingresos.',
+            recepcion: 'Recibes a los clientes: agenda, sala de espera, registro de mascotas, cobros y campañas de comunicación.'
+        };
+
+        const manualTxt = (v, rol) => (v && typeof v === 'object') ? (v[rol] !== undefined ? v[rol] : null) : v;
+
+        window.renderManual = function () {
+            const cont = document.getElementById('manual-body');
+            if (!cont) return;
+            const rol = window.USER_ROLE || 'recepcion';
+            const me = window.USER || {};
+            const rolNombre = { admin: 'Administrador', veterinario: 'Médico Veterinario', recepcion: 'Recepción' }[rol];
+            document.getElementById('manual-sub').innerHTML =
+                `Manual para el nivel <strong class="text-primary-700">${rolNombre}</strong>${me.nombre ? ' · ' + usrEsc(me.nombre) : ''}. Solo aparece lo que tu nivel puede hacer.`;
+            const secciones = MANUAL.filter(s => s.roles.includes(rol));
+
+            const indice = secciones.map((s, i) =>
+                `<a href="#" onclick="event.preventDefault(); const d=document.getElementById('man-${i}'); d.open=true; d.scrollIntoView({behavior:'smooth', block:'start'});" class="flex items-center gap-2 bg-white border border-primary-100 rounded-xl px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-primary-50 hover:text-primary-700 transition-colors">
+                    <i class="fa-solid ${s.icon} text-primary-500 w-4 text-center"></i><span class="truncate">${s.titulo}</span></a>`).join('');
+
+            const bloques = secciones.map((s, i) => {
+                const intro = manualTxt(s.intro, rol);
+                const pasos = s.pasos.map(p => manualTxt(p, rol)).filter(Boolean);
+                const tip = s.tips ? (s.tips[rol] || (rol !== 'admin' ? s.tips.otros : null) || s.tips.todos) : null;
+                return `<details id="man-${i}" class="bg-panel rounded-3xl shadow-soft border border-primary-50 mb-4 overflow-hidden" ${i === 0 ? 'open' : ''}>
+                    <summary class="flex items-center gap-4 p-5 hover:bg-primary-50/40 transition-colors">
+                        <span class="w-11 h-11 rounded-2xl bg-primary-50 text-primary-600 flex items-center justify-center text-lg shrink-0"><i class="fa-solid ${s.icon}"></i></span>
+                        <span class="flex-1 min-w-0"><span class="block font-bold text-slate-800">${s.titulo}</span>${intro ? `<span class="block text-xs text-slate-500 mt-0.5">${intro}</span>` : ''}</span>
+                        <i class="fa-solid fa-chevron-right text-slate-300 transition-transform manual-chev"></i>
+                    </summary>
+                    <div class="px-6 pb-6 pt-1">
+                        <ol class="text-sm text-slate-700 leading-relaxed">${pasos.map(p => `<li>${p}</li>`).join('')}</ol>
+                        ${tip ? `<div class="mt-4 flex gap-3 bg-primary-50/70 border border-primary-100 rounded-2xl p-4 text-sm text-primary-900"><i class="fa-solid fa-lightbulb text-primary-500 mt-0.5"></i><div>${tip}</div></div>` : ''}
+                    </div>
+                </details>`;
+            }).join('');
+
+            cont.innerHTML = `
+                <div class="rounded-3xl p-6 mb-6 text-white shadow-soft" style="background:linear-gradient(135deg,#121212 0%,#2a2a2c 60%,#0f7472 140%);">
+                    <div class="flex items-center gap-4">
+                        <span class="w-12 h-12 rounded-2xl flex items-center justify-center text-xl" style="background:#12b5b0;"><i class="fa-solid ${rol === 'admin' ? 'fa-user-shield' : rol === 'veterinario' ? 'fa-user-doctor' : 'fa-headset'}"></i></span>
+                        <div><p class="text-xs uppercase tracking-wider" style="color:#a2ebe8;">Tu nivel de acceso</p><p class="text-xl font-extrabold" style="color:#f3ecdd;">${rolNombre}</p></div>
+                    </div>
+                    <p class="mt-4 text-sm" style="color:#f3ecdd;opacity:.85;">${NIVEL_DESC[rol]}</p>
+                </div>
+                <div class="manual-noprint grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 mb-6">${indice}</div>
+                ${bloques}
+                <p class="text-center text-[11px] text-slate-400 mt-8">¿Dudas o algo no funciona? Contacta al administrador de tu clínica.<br>Powered by <a href="https://www.pixantech.net" target="_blank" rel="noopener" class="font-bold text-primary-600">Pixan Tech</a> · por Fernando Gaitán</p>`;
+        };
 
         // ================= USUARIOS Y ACCESOS (solo administrador)
         const usrEsc = (t) => String(t ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
