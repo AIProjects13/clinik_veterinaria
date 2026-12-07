@@ -910,7 +910,8 @@
                                         placeholder="Escribe el mensaje aquí..."></div>
                                 </div>
                                 <p class="text-[10px] text-slate-400 mt-2">Variables: <span
-                                        class="font-bold text-primary-500">{Nombre}</span>, <span
+                                        class="font-bold text-primary-500">{Nombre}</span> (dueño), <span
+                                        class="font-bold text-primary-500">{Mascota}</span>, <span
                                         class="font-bold text-primary-500">{Deuda}</span></p>
                             </div>
                             <button id="btn-save-tpl" onclick="saveNewTemplate()"
@@ -2967,7 +2968,9 @@
                 const payloadIntegrations = {
                     syncCalendar: !!SYS_CONFIG.CalendarID,
                     calendarId: SYS_CONFIG.CalendarID,
-                    clientName: pat ? pat.Nombres + ' ' + pat.Apellidos : 'Paciente',
+                    clientName: pat ? pat.Nombres + ' ' + pat.Apellidos : 'Mascota',
+                    ownerName: pat ? (pat.Encargado || '') : '',
+                    petName: pat ? pat.Nombres : '',
                     patientEmail: pat ? pat.Email : '',
                     clinicName: SYS_CONFIG.Nombre
                 };
@@ -3036,7 +3039,7 @@
             };
 
             // PREPARAR ENLACE DE AÑADIR AL CALENDARIO
-            const calTitle = encodeURIComponent(`Cita Clínica - ${SYS_CONFIG.Nombre}`);
+            const calTitle = encodeURIComponent(`Cita veterinaria de ${pat.Nombres} - ${SYS_CONFIG.Nombre}`);
             const startStr = date.replace(/-/g, '') + 'T' + start.replace(':', '') + '00';
             const endStr = date.replace(/-/g, '') + 'T' + end.replace(':', '') + '00';
             const calDetails = encodeURIComponent(`Cita veterinaria con ${docName}.\nMascota: ${pat.Nombres} ${pat.Apellidos}`);
@@ -3052,32 +3055,10 @@
 
                 // CORREO DE REAGENDAMIENTO / ACTUALIZACIÓN
                 if (pat && pat.Email && String(pat.Email).includes('@')) {
-                    const emailBody = `
-                        <div style="font-family: 'Inter', sans-serif, Arial; color: #334155; max-width: 600px; margin: auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
-                            <div style="background-color: #121212; padding: 25px; text-align: center;">
-                                <h2 style="color: white; margin: 0; font-size: 24px; font-weight: bold;">${SYS_CONFIG.Nombre}</h2>
-                            </div>
-                            <div style="padding: 30px; background-color: #ffffff;">
-                                <h2 style="color: #0d918e; margin-top: 0;">Actualización de Cita</h2>
-                                <p>Hola <strong>${pat.Encargado || pat.Nombres}</strong>, (mascota: <strong>${pat.Nombres}</strong>)</p>
-                                <p>Tu cita en <strong>${SYS_CONFIG.Nombre}</strong> con <strong>${docName}</strong> ha sido reprogramada o actualizada exitosamente.</p>
-                                <div style="background-color: #f3ecdd; padding: 15px; border-radius: 8px; margin: 20px 0;">
-                                    <p style="margin: 5px 0;"><strong>Nueva Fecha:</strong> ${date}</p>
-                                    <p style="margin: 5px 0;"><strong>Nueva Hora:</strong> ${start}</p>
-                                    ${costHtml}
-                                </div>
-                                <p style="color: #ef4444; font-size: 13px;"><strong>Importante:</strong> Si habías guardado la cita anterior en tu calendario, por favor elimínala manualmente.</p>
-                                <p>Para añadir tu nueva cita a tu calendario, haz clic en el siguiente botón:</p>
-                                <a href="${calLink}" style="display:inline-block; margin-top: 10px; padding:12px 20px; background-color:#12b5b0; color:white; text-decoration:none; border-radius:8px; font-weight: bold;">Agregar Nueva Cita a Google Calendar</a>
-                            </div>
-                            <div style="background-color: #f8fafc; padding: 20px; text-align: center; border-top: 1px solid #f1f5f9;">
-                                <p style="margin: 0; font-size: 12px; color: #94a3b8;">Gracias por confiar en nosotros.</p>
-                            </div>
-                        </div>
-                    `;
+                    const emailBody = vetEmailCita({ tipo: 'reprogramada', pat, docName, date, start, cost, calLink });
                     await syncBackend('', null, 'sendBatchEmails', null, {
-                        targets: [{ email: String(pat.Email).trim(), name: pat.Nombres }],
-                        subject: `Actualización de Cita - ${SYS_CONFIG.Nombre}`,
+                        targets: [{ email: String(pat.Email).trim(), name: pat.Encargado || pat.Nombres, mascota: pat.Nombres }],
+                        subject: `🔄 Cita reprogramada para ${pat.Nombres} - ${SYS_CONFIG.Nombre}`,
                         templateText: emailBody
                     });
                 }
@@ -3088,31 +3069,10 @@
 
                 // CORREO DE CREACIÓN DE CITA
                 if (pat && pat.Email && String(pat.Email).includes('@')) {
-                    const emailBody = `
-                        <div style="font-family: 'Inter', sans-serif, Arial; color: #334155; max-width: 600px; margin: auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
-                            <div style="background-color: #121212; padding: 25px; text-align: center;">
-                                <h2 style="color: white; margin: 0; font-size: 24px; font-weight: bold;">${SYS_CONFIG.Nombre}</h2>
-                            </div>
-                            <div style="padding: 30px; background-color: #ffffff;">
-                                <h2 style="color: #0d918e; margin-top: 0;">Confirmación de Cita</h2>
-                                <p>Hola <strong>${pat.Encargado || pat.Nombres}</strong>, (mascota: <strong>${pat.Nombres}</strong>)</p>
-                                <p>Tu cita en <strong>${SYS_CONFIG.Nombre}</strong> ha sido programada exitosamente con <strong>${docName}</strong>.</p>
-                                <div style="background-color: #f3ecdd; padding: 15px; border-radius: 8px; margin: 20px 0;">
-                                    <p style="margin: 5px 0;"><strong>Fecha:</strong> ${date}</p>
-                                    <p style="margin: 5px 0;"><strong>Hora:</strong> ${start}</p>
-                                    ${costHtml}
-                                </div>
-                                <p>Para no olvidarlo, puedes añadir esta cita a tu calendario haciendo clic en el siguiente botón:</p>
-                                <a href="${calLink}" style="display:inline-block; margin-top: 10px; padding:12px 20px; background-color:#12b5b0; color:white; text-decoration:none; border-radius:8px; font-weight: bold;">Agregar a Google Calendar</a>
-                            </div>
-                            <div style="background-color: #f8fafc; padding: 20px; text-align: center; border-top: 1px solid #f1f5f9;">
-                                <p style="margin: 0; font-size: 12px; color: #94a3b8;">Gracias por confiar en nosotros.</p>
-                            </div>
-                        </div>
-                    `;
+                    const emailBody = vetEmailCita({ tipo: 'nueva', pat, docName, date, start, cost, calLink });
                     await syncBackend('', null, 'sendBatchEmails', null, {
-                        targets: [{ email: String(pat.Email).trim(), name: pat.Nombres }],
-                        subject: `Confirmación de Cita - ${SYS_CONFIG.Nombre}`,
+                        targets: [{ email: String(pat.Email).trim(), name: pat.Encargado || pat.Nombres, mascota: pat.Nombres }],
+                        subject: `✅ Cita confirmada para ${pat.Nombres} - ${SYS_CONFIG.Nombre}`,
                         templateText: emailBody
                     });
                 }
@@ -3121,6 +3081,85 @@
             closeModal('modal-appointment');
             renderCalendar(); renderDashboard();
             if (activePatientId === patId) buildTimeline(patId);
+        };
+
+        // ================= CORREOS: plantilla veterinaria =================
+        // Diseño con tablas y estilos en línea para que se vea bien en Gmail, Outlook y celular.
+        const mailEsc = (t) => String(t ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+        window.fmtFechaLarga = function (iso) {
+            const d = new Date(String(iso).split('T')[0] + 'T12:00:00');
+            if (isNaN(d)) return iso;
+            const dias = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+            const meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+            return `${dias[d.getDay()]} ${d.getDate()} de ${meses[d.getMonth()]} de ${d.getFullYear()}`;
+        };
+        /**
+         * Envuelve el contenido en la plantilla de la veterinaria.
+         * @param {{titulo?:string, contenido:string, pie?:string, preheader?:string}} o  contenido ya es HTML
+         */
+        window.vetEmailShell = function (o) {
+            const nombre = mailEsc(SYS_CONFIG.Nombre || 'Clínica Veterinaria');
+            return `<div style="margin:0;padding:0;background-color:#f3ecdd;">
+<span style="display:none;max-height:0;overflow:hidden;opacity:0;">${mailEsc(o.preheader || '')}</span>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f3ecdd;">
+<tr><td align="center" style="padding:28px 12px;">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background-color:#ffffff;border-radius:18px;overflow:hidden;border:1px solid #e4d9c0;font-family:'Plus Jakarta Sans',Helvetica,Arial,sans-serif;color:#1f2937;">
+  <tr><td style="background-color:#121212;padding:26px 30px;text-align:center;">
+    <div style="font-size:30px;line-height:1;margin-bottom:8px;">🐾</div>
+    <div style="color:#f3ecdd;font-size:22px;font-weight:800;letter-spacing:-0.3px;">${nombre}</div>
+    <div style="color:#38c7c2;font-size:12px;font-weight:600;margin-top:4px;letter-spacing:1px;text-transform:uppercase;">Cuidamos a quienes más quieres</div>
+  </td></tr>
+  <tr><td style="height:5px;background-color:#12b5b0;line-height:5px;font-size:0;">&nbsp;</td></tr>
+  <tr><td style="padding:32px 30px 26px 30px;font-size:15px;line-height:1.6;">
+    ${o.titulo ? `<h1 style="margin:0 0 16px 0;font-size:22px;color:#121212;font-weight:800;">${o.titulo}</h1>` : ''}
+    ${o.contenido}
+  </td></tr>
+  <tr><td style="background-color:#faf6ec;padding:20px 30px;text-align:center;border-top:1px solid #efe6d2;">
+    <p style="margin:0;font-size:13px;color:#6b665c;">${o.pie || 'Gracias por confiar en nosotros el cuidado de tu mascota. 🐶🐱'}</p>
+    <p style="margin:10px 0 0 0;font-size:10px;color:#a8a194;">Powered by <a href="https://www.pixantech.net" style="color:#0d918e;font-weight:700;text-decoration:none;">Pixan Tech</a> · por Fernando Gaitán</p>
+  </td></tr>
+</table>
+</td></tr></table></div>`;
+        };
+        /** Correo de cita (confirmación o reprogramación) */
+        window.vetEmailCita = function ({ tipo, pat, docName, date, start, cost, calLink }) {
+            const dueno = mailEsc(pat.Encargado || pat.Nombres);
+            const mascota = mailEsc(pat.Nombres);
+            const especie = [pat.Especie, pat.Raza].filter(Boolean).map(mailEsc).join(' · ');
+            const costVal = parseFloat(cost);
+            const fila = (k, v) => `<tr><td style="padding:7px 0;color:#6b665c;font-size:13px;width:38%;">${k}</td><td style="padding:7px 0;font-weight:700;color:#121212;font-size:14px;">${v}</td></tr>`;
+            const esNueva = tipo === 'nueva';
+            const contenido = `
+    <p style="margin:0 0 14px 0;">Hola <strong>${dueno}</strong>,</p>
+    <p style="margin:0 0 18px 0;">${esNueva
+                ? `La cita de <strong>${mascota}</strong> quedó programada. ¡Te esperamos!`
+                : `La cita de <strong>${mascota}</strong> fue <strong>reprogramada</strong>. Estos son los nuevos datos:`}</p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#ecfbfa;border:1px solid #cff5f3;border-radius:12px;">
+      <tr><td style="padding:14px 18px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+          ${fila('Mascota', mascota + (especie ? ` <span style="font-weight:400;color:#6b665c;">(${especie})</span>` : ''))}
+          ${fila(esNueva ? 'Fecha' : 'Nueva fecha', mailEsc(fmtFechaLarga(date)))}
+          ${fila(esNueva ? 'Hora' : 'Nueva hora', mailEsc(start))}
+          ${fila('Veterinario(a)', mailEsc(docName))}
+          ${costVal > 0 ? fila('Costo estimado', mailEsc(formatMoney(cost))) : ''}
+        </table>
+      </td></tr>
+    </table>
+    ${esNueva ? '' : `<p style="margin:16px 0 0 0;font-size:13px;color:#b45309;background-color:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:10px 12px;"><strong>Importante:</strong> si guardaste la cita anterior en tu calendario, elimínala para evitar confusiones.</p>`}
+    <p style="margin:20px 0 6px 0;font-weight:700;color:#121212;">Para la visita 🐾</p>
+    <ul style="margin:0 0 20px 18px;padding:0;color:#4b5563;font-size:14px;">
+      <li>Llega 10 minutos antes.</li>
+      <li>Trae el carné de vacunación si lo tienes.</li>
+      <li>Perros con correa y gatos en transportadora, por su seguridad.</li>
+    </ul>
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center"><tr><td style="border-radius:10px;background-color:#12b5b0;">
+      <a href="${calLink}" style="display:inline-block;padding:13px 22px;color:#ffffff;text-decoration:none;font-weight:700;font-size:14px;border-radius:10px;">📅 ${esNueva ? 'Agregar a Google Calendar' : 'Agregar nueva fecha a Google Calendar'}</a>
+    </td></tr></table>`;
+            return vetEmailShell({
+                titulo: esNueva ? 'Cita confirmada ✅' : 'Cita reprogramada 🔄',
+                preheader: `${pat.Nombres} · ${fmtFechaLarga(date)} a las ${start}`,
+                contenido
+            });
         };
 
         // ================= AGENDA: vistas Mes / Semana / Día =================
@@ -3775,30 +3814,18 @@ Tratamiento: ${document.getElementById('chk-n-tratamiento').value}`;
 
             if (aud === 'manual') {
                 const selectedIds = Array.from(document.querySelectorAll('.mkt-manual-chk:checked')).map(cb => cb.value);
-                eligiblePatients.filter(p => selectedIds.includes(p.ID_Paciente)).forEach(p => targets.push({ email: p.Email, name: p.Nombres, debt: '0' }));
+                eligiblePatients.filter(p => selectedIds.includes(p.ID_Paciente)).forEach(p => targets.push({ email: p.Email, name: p.Encargado || p.Nombres, mascota: p.Nombres, debt: '0' }));
             } else {
                 eligiblePatients.forEach(p => {
                     const pagos = DB.Finanzas.filter(f => DB.Citas.find(c => c.ID_Cita === f.ID_Cita)?.ID_Paciente === p.ID_Paciente).reduce((s, x) => s + parseFloat(x.Monto_Pagado || 0), 0);
                     const estimados = DB.Citas.filter(c => c.ID_Paciente === p.ID_Paciente && c.Estado !== 'Cancelada').reduce((s, x) => s + parseFloat(x.Costo_Total || 0), 0);
                     const deuda = Math.max(0, estimados - pagos);
-                    if (aud === 'all' || (aud === 'debt' && deuda > 0)) targets.push({ email: p.Email, name: p.Nombres, debt: formatMoney(deuda) });
+                    if (aud === 'all' || (aud === 'debt' && deuda > 0)) targets.push({ email: p.Email, name: p.Encargado || p.Nombres, mascota: p.Nombres, debt: formatMoney(deuda) });
                 });
             }
 
             if (!targets.length) return showToast("No hay dueños válidos", "error");
-            const fullTemplateText = `
-                <div style="font-family: 'Inter', sans-serif, Arial; color: #334155; max-width: 600px; margin: auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
-                    <div style="background-color: #121212; padding: 25px; text-align: center;">
-                        <h2 style="color: white; margin: 0; font-size: 24px; font-weight: bold;">${SYS_CONFIG.Nombre}</h2>
-                    </div>
-                    <div style="padding: 30px; background-color: #ffffff;">
-                        ${tpl.Cuerpo}
-                    </div>
-                    <div style="background-color: #f8fafc; padding: 20px; text-align: center; border-top: 1px solid #f1f5f9;">
-                        <p style="margin: 0; font-size: 12px; color: #94a3b8;">Mensaje enviado por ${SYS_CONFIG.Nombre}</p>
-                    </div>
-                </div>
-            `;
+            const fullTemplateText = vetEmailShell({ contenido: tpl.Cuerpo, pie: `Recibes este mensaje porque eres cliente de ${mailEsc(SYS_CONFIG.Nombre)}. Si no deseas recibir promociones, respóndenos y te daremos de baja.` });
             await syncBackend('', null, 'sendBatchEmails', null, { targets: targets, subject: tpl.Asunto, templateText: fullTemplateText });
             showToast(`Campaña enviada al servidor para ${targets.length} dueño(s)`);
             document.querySelectorAll('.mkt-manual-chk').forEach(cb => cb.checked = false);
