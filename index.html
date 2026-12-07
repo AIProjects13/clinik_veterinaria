@@ -1745,7 +1745,7 @@
         const auth = getAuth(app);
         setPersistence(auth, browserSessionPersistence).catch(console.error);
         const db = getFirestore(app);
-        const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwXL3RGoU1PCgB8cHRQOuMzKNlfdT4fLQbQOL9Bs6Dz_DG6VZW8FTfICUXR0wekZVvt-Q/exec";
+        const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxKo2VMFA6BqnHLnSA2bebJEb8cqIA9SZPPIkKIaSBkKWny6UBumbtFTvMOiIPUEBaA0Q/exec";
 
         let DB = { Pacientes: [], Historia_Clinica: [], Citas: [], Finanzas: [], Gastos: [], Caja_Mensual: [], Marketing_Templates: [], Auditoria_Logs: [], Usuarios: [] };
         // Rol que entrega el servidor (Code.gs). Ocultar en pantalla es solo comodidad: el servidor ya filtra y bloquea.
